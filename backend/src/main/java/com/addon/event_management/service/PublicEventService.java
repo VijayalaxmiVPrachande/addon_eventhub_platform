@@ -27,6 +27,25 @@ public class PublicEventService {
     private final EventService eventService;
     private final Clock clock;
 
+    public record PublicEventSummary(
+            Long id, String name, String slug, String category,
+            java.time.LocalDate eventDate, java.time.LocalTime startTime, java.time.LocalTime endTime,
+            EventMode mode, String venue, String organizationName, String bannerUrl, String tagline
+    ) {}
+
+    @Transactional(readOnly = true)
+    public List<PublicEventSummary> listPublicEvents() {
+        return eventRepository
+                .findByStatusAndTakenDownFalseAndOrganization_ActiveTrueOrderByEventDateAsc(EventStatus.PUBLISHED)
+                .stream()
+                .map(e -> new PublicEventSummary(
+                        e.getId(), e.getName(), e.getSlug(), e.getCategory(),
+                        e.getEventDate(), e.getStartTime(), e.getEndTime(),
+                        e.getMode(), e.getVenue(), e.getOrganization().getName(),
+                        e.getBannerPath(), e.getTagline()
+                )).toList();
+    }
+
     @Transactional(readOnly = true)
     public PublicEventResponse getPreview(Long orgId, Long eventId) {
         Event event = eventService.findOwned(orgId, eventId);

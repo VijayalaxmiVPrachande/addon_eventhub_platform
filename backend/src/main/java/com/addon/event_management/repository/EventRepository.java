@@ -28,6 +28,8 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     Optional<Event> findBySlug(String slug);
 
+    List<Event> findByStatusAndTakenDownFalseAndOrganization_ActiveTrueOrderByEventDateAsc(EventStatus status);
+
     boolean existsBySlug(String slug);
 
     long countByOrganization_Id(Long orgId);

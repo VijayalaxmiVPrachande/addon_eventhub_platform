@@ -18,6 +18,11 @@ public class PublicEventController {
     private final PublicEventService publicEventService;
     private final PublicRegistrationService publicRegistrationService;
 
+    @GetMapping("/events")
+    public java.util.List<PublicEventService.PublicEventSummary> listPublished() {
+        return publicEventService.listPublicEvents();
+    }
+
     @GetMapping("/events/{slug}")
     public PublicEventResponse getBySlug(@PathVariable String slug) {
         return publicEventService.getPublicBySlug(slug);

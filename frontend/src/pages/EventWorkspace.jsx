@@ -47,9 +47,15 @@ export default function EventWorkspace() {
 
     useEffect(() => {
         loadEvent();
+        const onFocus = () => loadEvent();
+        window.addEventListener("focus", onFocus);
+        return () => window.removeEventListener("focus", onFocus);
     }, [loadEvent]);
 
-    const setTab = (tabId) => setSearchParams({ tab: tabId });
+    const setTab = (tabId) => {
+        setSearchParams({ tab: tabId });
+        if (tabId === "overview") loadEvent();
+    };
 
     const copyPublicLink = async () => {
         if (!event) return;
