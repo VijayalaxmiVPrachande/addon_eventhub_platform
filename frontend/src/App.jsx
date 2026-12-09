@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import Events from "./pages/Events";
 import EventForm from "./pages/EventForm";
 import EventWorkspace from "./pages/EventWorkspace";
+import EventPreview from "./pages/EventPreview";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/events/:id" element={<EventWorkspace />} />
         <Route path="/events/:id/edit" element={<EventForm />} />
       </Route>
+      <Route path="/events/:id/preview" element={<ProtectedRoute><EventPreview /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
