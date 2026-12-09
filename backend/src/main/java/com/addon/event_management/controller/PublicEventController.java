@@ -1,12 +1,14 @@
 package com.addon.event_management.controller;
 
 import com.addon.event_management.dto.PublicEventResponse;
+import com.addon.event_management.dto.PublicRegisterRequest;
+import com.addon.event_management.dto.RegistrationConfirmationResponse;
 import com.addon.event_management.service.PublicEventService;
+import com.addon.event_management.service.PublicRegistrationService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/public")
@@ -14,9 +16,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicEventController {
 
     private final PublicEventService publicEventService;
+    private final PublicRegistrationService publicRegistrationService;
 
     @GetMapping("/events/{slug}")
     public PublicEventResponse getBySlug(@PathVariable String slug) {
         return publicEventService.getPublicBySlug(slug);
+    }
+
+    @PostMapping("/events/{slug}/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RegistrationConfirmationResponse register(@PathVariable String slug,
+                                                     @Valid @RequestBody PublicRegisterRequest request) {
+        return publicRegistrationService.register(slug, request);
+    }
+
+    @GetMapping("/registrations/{code}")
+    public RegistrationConfirmationResponse getConfirmation(@PathVariable String code) {
+        return publicRegistrationService.getConfirmation(code);
     }
 }
