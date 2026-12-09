@@ -100,33 +100,71 @@ export default function ParticipantsTab({ eventId }) {
             {error && <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>}
 
             {data && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="bg-white rounded-2xl shadow-sm p-5">
-                        <p className="text-sm text-gray-500">Total registrations</p>
-                        <p className="text-3xl font-bold text-gray-900 mt-1">{data.totalEventRegistrations}</p>
+                <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="bg-white rounded-2xl shadow-sm p-5">
+                            <p className="text-sm text-gray-500">Total registrations</p>
+                            <p className="text-3xl font-bold text-gray-900 mt-1">{data.totalEventRegistrations}</p>
+                        </div>
+                        <div className="bg-white rounded-2xl shadow-sm p-5">
+                            <p className="text-sm text-gray-500">Overall seats remaining</p>
+                            <p className="text-3xl font-bold text-indigo-600 mt-1">
+                                {data.seatsRemaining == null ? "Unlimited" : data.seatsRemaining}
+                            </p>
+                        </div>
+                        <div className="bg-white rounded-2xl shadow-sm p-5 sm:col-span-2 lg:col-span-1">
+                            <p className="text-sm text-gray-500 mb-2">By ticket category</p>
+                            {data.ticketBreakdown.length === 0 ? (
+                                <p className="text-xs text-gray-400">No ticket categories</p>
+                            ) : (
+                                <ul className="space-y-1 text-xs">
+                                    {data.ticketBreakdown.map((t) => (
+                                        <li key={t.id} className="flex justify-between text-gray-700">
+                                            <span className="font-medium truncate">{t.name}</span>
+                                            <span>{t.registered} / {t.quantity} ({t.remaining} left)</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
                     </div>
-                    <div className="bg-white rounded-2xl shadow-sm p-5">
-                        <p className="text-sm text-gray-500">Overall seats remaining</p>
-                        <p className="text-3xl font-bold text-indigo-600 mt-1">
-                            {data.seatsRemaining == null ? "Unlimited" : data.seatsRemaining}
-                        </p>
-                    </div>
-                    <div className="bg-white rounded-2xl shadow-sm p-5 sm:col-span-2 lg:col-span-1">
-                        <p className="text-sm text-gray-500 mb-2">By ticket category</p>
-                        {data.ticketBreakdown.length === 0 ? (
-                            <p className="text-xs text-gray-400">No ticket categories</p>
-                        ) : (
-                            <ul className="space-y-1 text-xs">
-                                {data.ticketBreakdown.map((t) => (
-                                    <li key={t.id} className="flex justify-between text-gray-700">
-                                        <span className="font-medium truncate">{t.name}</span>
-                                        <span>{t.registered} / {t.quantity} ({t.remaining} left)</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                </div>
+
+                    {data.registrationsOverTime?.length > 0 && (
+                        <section className="bg-white rounded-2xl shadow-sm p-5 space-y-3">
+                            <h3 className="text-sm font-semibold text-gray-900">Registrations over time</h3>
+                            <div className="w-full overflow-x-auto">
+                                {(() => {
+                                    const points = data.registrationsOverTime;
+                                    const maxCount = Math.max(...points.map((p) => p.count), 1);
+                                    const barWidth = 36;
+                                    const gap = 14;
+                                    const width = Math.max(320, points.length * (barWidth + gap) + 20);
+                                    const height = 140;
+                                    return (
+                                        <svg width={width} height={height} className="block">
+                                            {points.map((pt, idx) => {
+                                                const barH = Math.max(4, Math.round((pt.count / maxCount) * 90));
+                                                const x = 10 + idx * (barWidth + gap);
+                                                const y = 105 - barH;
+                                                return (
+                                                    <g key={pt.date}>
+                                                        <rect x={x} y={y} width={barWidth} height={barH} rx={6} fill="#4f46e5" />
+                                                        <text x={x + barWidth / 2} y={y - 4} textAnchor="middle" fontSize="11" fill="#374151" fontWeight="600">
+                                                            {pt.count}
+                                                        </text>
+                                                        <text x={x + barWidth / 2} y={125} textAnchor="middle" fontSize="10" fill="#6b7280">
+                                                            {pt.date.slice(5)}
+                                                        </text>
+                                                    </g>
+                                                );
+                                            })}
+                                        </svg>
+                                    );
+                                })()}
+                            </div>
+                        </section>
+                    )}
+                </>
             )}
 
             <section className="bg-white rounded-2xl shadow-sm p-5 space-y-4">
