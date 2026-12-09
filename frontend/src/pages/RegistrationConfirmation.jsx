@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import QRCode from "qrcode";
 import api from "../api/axios";
 import { formatDate, formatTime } from "../utils/format";
 
@@ -12,6 +13,14 @@ export default function RegistrationConfirmation() {
     const [data, setData] = useState(location.state?.confirmation || null);
     const [loading, setLoading] = useState(!location.state?.confirmation && !!code);
     const [error, setError] = useState("");
+    const [qrUrl, setQrUrl] = useState("");
+
+    useEffect(() => {
+        if (!data?.registrationCode) return;
+        QRCode.toDataURL(data.registrationCode, { width: 180, margin: 1 })
+            .then(setQrUrl)
+            .catch(() => setQrUrl(""));
+    }, [data?.registrationCode]);
 
     useEffect(() => {
         if (data || !code) return;
@@ -53,9 +62,19 @@ export default function RegistrationConfirmation() {
                     </p>
                 </div>
 
-                <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-4 text-center">
-                    <p className="text-xs uppercase tracking-wider text-indigo-600 font-semibold">Registration ID</p>
-                    <p className="text-2xl font-mono font-bold text-indigo-900 mt-1">{data.registrationCode}</p>
+                <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="text-center sm:text-left">
+                        <p className="text-xs uppercase tracking-wider text-indigo-600 font-semibold">Registration ID</p>
+                        <p className="text-2xl font-mono font-bold text-indigo-900 mt-1">{data.registrationCode}</p>
+                        <p className="text-xs text-indigo-700 mt-1">Show this code at check-in</p>
+                    </div>
+                    {qrUrl && (
+                        <img
+                            src={qrUrl}
+                            alt={`QR code for ${data.registrationCode}`}
+                            className="h-28 w-28 rounded-lg bg-white p-1.5 border border-indigo-100 shadow-sm"
+                        />
+                    )}
                 </div>
 
                 <dl className="divide-y text-sm">
@@ -83,20 +102,31 @@ export default function RegistrationConfirmation() {
                     </div>
                 </dl>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 print:hidden">
                     <Link
                         to={`/event/${slug}`}
                         className="text-sm font-medium text-indigo-600 hover:underline"
                     >
                         ← Back to event page
                     </Link>
-                    <button
-                        type="button"
-                        onClick={() => window.print()}
-                        className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                        Print ticket
-                    </button>
+                    <div className="flex items-center gap-2">
+                        {qrUrl && (
+                            <a
+                                href={qrUrl}
+                                download={`ticket-${data.registrationCode}.png`}
+                                className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700"
+                            >
+                                Download QR
+                            </a>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                        >
+                            Print ticket
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
