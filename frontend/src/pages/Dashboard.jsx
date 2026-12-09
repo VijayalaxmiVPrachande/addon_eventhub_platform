@@ -24,7 +24,9 @@ function EventList({ title, events, emptyText }) {
                     {events.map((e) => (
                         <li key={e.id} className="py-3 flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                                <p className="font-medium text-gray-900 truncate">{e.name}</p>
+                                <Link to={`/events/${e.id}`} className="font-medium text-gray-900 hover:text-indigo-600 truncate block">
+                                    {e.name}
+                                </Link>
                                 <p className="text-xs text-gray-500">
                                     {formatDate(e.eventDate)} · {e.registrationCount} registrations
                                 </p>

@@ -62,8 +62,10 @@ export default function Events() {
                                 <div className="h-36 w-full bg-gradient-to-r from-indigo-100 to-purple-100" />
                             )}
                             <div className="p-4 space-y-2">
-                                <div className="flex items-start justify-between gap-2">
-                                    <h2 className="font-semibold text-gray-900">{e.name}</h2>
+                                <div className="flex items-center justify-between gap-2">
+                                    <Link to={`/events/${e.id}`} className="font-semibold text-gray-900 hover:text-indigo-600">
+                                        {e.name}
+                                    </Link>
                                     <StatusBadge status={e.status} takenDown={e.takenDown} />
                                 </div>
                                 <p className="text-sm text-gray-500">
@@ -73,7 +75,8 @@ export default function Events() {
                                     {e.mode === "ONLINE" ? "Online" : e.venue} · {e.registrationCount} registrations
                                 </p>
                                 <div className="flex items-center gap-3 pt-2">
-                                    <Link to={`/events/${e.id}/edit`} className="text-sm font-medium text-indigo-600">Edit</Link>
+                                    <Link to={`/events/${e.id}`} className="text-sm font-medium text-indigo-600 hover:underline">Manage</Link>
+                                    <Link to={`/events/${e.id}/edit`} className="text-sm text-gray-600 hover:text-gray-900">Edit details</Link>
                                     {confirmId === e.id ? (
                                         <span className="text-sm">
                                             Delete this event?{" "}

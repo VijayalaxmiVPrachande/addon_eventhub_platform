@@ -12,8 +12,9 @@ const emptyForm = {
     organizerName: "", contactEmail: "", contactPhone: "",
 };
 
-export default function EventForm() {
-    const { id } = useParams();
+export default function EventForm({ embeddedId, onSaved } = {}) {
+    const params = useParams();
+    const id = embeddedId ?? params.id;
     const navigate = useNavigate();
     const [eventId, setEventId] = useState(id || null);
     const [step, setStep] = useState(0);
@@ -116,7 +117,11 @@ export default function EventForm() {
             }
             if (banner) await upload(`/api/events/${savedId}/banner`, banner);
             if (logo) await upload(`/api/events/${savedId}/logo`, logo);
-            navigate("/events");
+            if (onSaved) {
+                onSaved(savedId);
+            } else {
+                navigate(`/events/${savedId}`);
+            }
         } catch (err) {
             const body = err.response?.data;
             if (body?.errors) {
@@ -137,8 +142,10 @@ export default function EventForm() {
     const err = (f) => errors[f] && <p className="text-xs text-red-600 mt-1">{errors[f]}</p>;
 
     return (
-        <div className="max-w-2xl mx-auto space-y-6">
-            <h1 className="text-2xl font-bold text-gray-900">{id ? "Edit event" : "Create event"}</h1>
+        <div className={embeddedId ? "max-w-2xl space-y-6" : "max-w-2xl mx-auto space-y-6"}>
+            {!embeddedId && (
+                <h1 className="text-2xl font-bold text-gray-900">{id ? "Edit event" : "Create event"}</h1>
+            )}
 
             <ol className="flex items-center gap-2">
                 {STEPS.map((label, i) => (
