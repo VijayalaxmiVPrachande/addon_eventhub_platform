@@ -2,10 +2,12 @@ package com.addon.event_management.service;
 
 import com.addon.event_management.dto.PublicRegisterRequest;
 import com.addon.event_management.dto.RegistrationConfirmationResponse;
+import com.addon.event_management.dto.RegistrationConfirmedEvent;
 import com.addon.event_management.entity.*;
 import com.addon.event_management.exception.ApiException;
 import com.addon.event_management.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,7 @@ public class PublicRegistrationService {
     private final FormFieldRepository formFieldRepository;
     private final RegistrationRepository registrationRepository;
     private final RegistrationAnswerRepository answerRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     @Transactional
@@ -117,7 +120,9 @@ public class PublicRegistrationService {
             answerRepository.saveAll(answerEntities);
         }
 
-        return toConfirmation(registration, event, ticket);
+        RegistrationConfirmationResponse confirmation = toConfirmation(registration, event, ticket);
+        eventPublisher.publishEvent(new RegistrationConfirmedEvent(confirmation));
+        return confirmation;
     }
 
     @Transactional(readOnly = true)
