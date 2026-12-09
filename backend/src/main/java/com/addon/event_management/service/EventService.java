@@ -15,6 +15,7 @@ import com.addon.event_management.exception.ApiException;
 import com.addon.event_management.repository.EventRepository;
 import com.addon.event_management.repository.OrganizationRepository;
 import com.addon.event_management.repository.RegistrationRepository;
+import com.addon.event_management.repository.TicketCategoryRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,6 +26,7 @@ public class EventService {
     private final EventRepository eventRepository;
     private final OrganizationRepository organizationRepository;
     private final RegistrationRepository registrationRepository;
+    private final TicketCategoryRepository ticketCategoryRepository;
     private final FileStorageService fileStorageService;
 
     @Transactional
@@ -76,6 +78,46 @@ public class EventService {
     @Transactional
     public void delete(Long orgId, Long eventId) {
         eventRepository.delete(findOwned(orgId, eventId));
+    }
+
+    @Transactional
+    public EventResponse publish(Long orgId, Long eventId) {
+        Event event = findOwned(orgId, eventId);
+        if (event.isTakenDown()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A taken-down event cannot be published");
+        }
+        if (event.getStatus() == EventStatus.CANCELLED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A cancelled event cannot be published");
+        }
+        if (ticketCategoryRepository.findByEvent_IdOrderByIdAsc(eventId).isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Add at least one ticket category before publishing");
+        }
+        event.setStatus(EventStatus.PUBLISHED);
+        return toResponse(eventRepository.save(event));
+    }
+
+    @Transactional
+    public EventResponse unpublish(Long orgId, Long eventId) {
+        Event event = findOwned(orgId, eventId);
+        if (event.getStatus() == EventStatus.CANCELLED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cancelled events cannot be unpublished");
+        }
+        event.setStatus(EventStatus.UNPUBLISHED);
+        return toResponse(eventRepository.save(event));
+    }
+
+    @Transactional
+    public EventResponse setRegistrationClosed(Long orgId, Long eventId, boolean closed) {
+        Event event = findOwned(orgId, eventId);
+        event.setRegistrationClosed(closed);
+        return toResponse(eventRepository.save(event));
+    }
+
+    @Transactional
+    public EventResponse cancel(Long orgId, Long eventId) {
+        Event event = findOwned(orgId, eventId);
+        event.setStatus(EventStatus.CANCELLED);
+        return toResponse(eventRepository.save(event));
     }
 
     // ---- helpers ----

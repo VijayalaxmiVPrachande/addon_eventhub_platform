@@ -27,6 +27,9 @@ export default function EventWorkspace() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [copied, setCopied] = useState(false);
+    const [actionLoading, setActionLoading] = useState(false);
+    const [notice, setNotice] = useState("");
+    const [confirmCancel, setConfirmCancel] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
 
@@ -56,6 +59,22 @@ export default function EventWorkspace() {
             setTimeout(() => setCopied(false), 2000);
         } catch {
             setCopied(false);
+        }
+    };
+
+    const runAction = async (fn, successMsg) => {
+        setError("");
+        setNotice("");
+        setActionLoading(true);
+        try {
+            const res = await fn();
+            setEvent(res.data);
+            setNotice(successMsg);
+            setConfirmCancel(false);
+        } catch (err) {
+            setError(err.response?.data?.message || "Action failed");
+        } finally {
+            setActionLoading(false);
         }
     };
 
@@ -134,6 +153,7 @@ export default function EventWorkspace() {
             )}
 
             {error && <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>}
+            {notice && <div className="rounded-lg bg-green-50 text-green-700 px-4 py-3 text-sm">{notice}</div>}
 
             <nav className="flex gap-1 overflow-x-auto border-b border-gray-200">
                 {TABS.map((t) => (
@@ -196,6 +216,77 @@ export default function EventWorkspace() {
                                 <p className="font-medium text-gray-900">3. Landing page</p>
                                 <p className="text-xs text-gray-500 mt-1">Customize sections, theme, and preview.</p>
                             </button>
+                        </div>
+                    </section>
+
+                    <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
+                        <h2 className="text-lg font-semibold text-gray-900">Publishing &amp; registration controls</h2>
+                        <div className="flex flex-wrap items-center gap-3">
+                            {(event.status === "DRAFT" || event.status === "UNPUBLISHED") && !event.takenDown && (
+                                <button
+                                    type="button"
+                                    disabled={actionLoading}
+                                    onClick={() => runAction(() => api.post(`/api/events/${id}/publish`), "Event published! Your public page is now live.")}
+                                    className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700 disabled:opacity-60"
+                                >
+                                    Publish event
+                                </button>
+                            )}
+                            {event.status === "PUBLISHED" && (
+                                <button
+                                    type="button"
+                                    disabled={actionLoading}
+                                    onClick={() => runAction(() => api.post(`/api/events/${id}/unpublish`), "Event unpublished. Public link now returns 404.")}
+                                    className="rounded-lg border border-gray-300 text-gray-700 px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
+                                >
+                                    Unpublish
+                                </button>
+                            )}
+                            {event.status !== "CANCELLED" && (
+                                <button
+                                    type="button"
+                                    disabled={actionLoading}
+                                    onClick={() =>
+                                        runAction(
+                                            () => api.patch(`/api/events/${id}/registration-closed`, { closed: !event.registrationClosed }),
+                                            event.registrationClosed ? "Registrations reopened." : "Registrations closed."
+                                        )
+                                    }
+                                    className="rounded-lg border border-gray-300 text-gray-700 px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
+                                >
+                                    {event.registrationClosed ? "Reopen registrations" : "Close registrations"}
+                                </button>
+                            )}
+                            {event.status !== "CANCELLED" && (
+                                confirmCancel ? (
+                                    <div className="flex items-center gap-2 text-sm">
+                                        <span className="text-amber-800 font-medium">Cancel this event?</span>
+                                        <button
+                                            type="button"
+                                            disabled={actionLoading}
+                                            onClick={() => runAction(() => api.post(`/api/events/${id}/cancel`), "Event marked as cancelled.")}
+                                            className="rounded-lg bg-amber-600 text-white px-3 py-1.5 font-medium hover:bg-amber-700"
+                                        >
+                                            Yes, cancel
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setConfirmCancel(false)}
+                                            className="rounded-lg border px-3 py-1.5 text-gray-600 hover:bg-gray-50"
+                                        >
+                                            No
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => setConfirmCancel(true)}
+                                        className="rounded-lg border border-amber-200 text-amber-700 px-4 py-2 text-sm font-medium hover:bg-amber-50"
+                                    >
+                                        Cancel event
+                                    </button>
+                                )
+                            )}
                         </div>
                     </section>
 

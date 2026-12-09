@@ -8,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
 
 import com.addon.event_management.dto.EventRequest;
 import com.addon.event_management.dto.EventResponse;
@@ -67,6 +70,28 @@ public class EventController {
     public EventResponse uploadLogo(@AuthenticationPrincipal AuthUser user, @PathVariable Long id,
             @RequestParam("file") MultipartFile file) {
         return eventService.uploadLogo(user.id(), id, file);
+    }
+
+    @PostMapping("/{id}/publish")
+    public EventResponse publish(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        return eventService.publish(user.id(), id);
+    }
+
+    @PostMapping("/{id}/unpublish")
+    public EventResponse unpublish(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        return eventService.unpublish(user.id(), id);
+    }
+
+    @PatchMapping("/{id}/registration-closed")
+    public EventResponse setRegistrationClosed(@AuthenticationPrincipal AuthUser user, @PathVariable Long id,
+            @RequestBody Map<String, Boolean> body) {
+        boolean closed = Boolean.TRUE.equals(body.get("closed"));
+        return eventService.setRegistrationClosed(user.id(), id, closed);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public EventResponse cancel(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        return eventService.cancel(user.id(), id);
     }
 
     @DeleteMapping("/{id}")

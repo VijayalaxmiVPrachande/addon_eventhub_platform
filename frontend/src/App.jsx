@@ -6,6 +6,7 @@ import Events from "./pages/Events";
 import EventForm from "./pages/EventForm";
 import EventWorkspace from "./pages/EventWorkspace";
 import EventPreview from "./pages/EventPreview";
+import PublicEventPage from "./pages/PublicEventPage";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -15,6 +16,7 @@ export default function App() {
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/event/:slug" element={<PublicEventPage />} />
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/events" element={<Events />} />
