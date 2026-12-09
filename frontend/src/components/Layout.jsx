@@ -27,8 +27,14 @@ export default function Layout() {
                             <span className="font-semibold text-gray-900">{user.name}</span>
                         </div>
                         <nav className="flex gap-1">
-                            <NavLink to="/dashboard" className={linkClass}>Dashboard</NavLink>
-                            <NavLink to="/events" className={linkClass}>Events</NavLink>
+                            {user.role === "ADMIN" ? (
+                                <NavLink to="/admin" className={linkClass}>Admin Panel</NavLink>
+                            ) : (
+                                <>
+                                    <NavLink to="/dashboard" className={linkClass}>Dashboard</NavLink>
+                                    <NavLink to="/events" className={linkClass}>Events</NavLink>
+                                </>
+                            )}
                         </nav>
                     </div>
                     <button onClick={handleLogout} className="text-sm text-gray-600 hover:text-red-600">
