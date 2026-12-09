@@ -130,6 +130,10 @@ public class PublicEventService {
         if (event.getRegistrationEnd() != null && now.isAfter(event.getRegistrationEnd())) {
             return RegistrationState.ENDED;
         }
+        if (event.getRegistrationEnd() == null
+                && LocalDateTime.of(event.getEventDate(), event.getEndTime()).isBefore(now)) {
+            return RegistrationState.ENDED;
+        }
         if (seatsRemaining != null && seatsRemaining <= 0) {
             return RegistrationState.FULL;
         }

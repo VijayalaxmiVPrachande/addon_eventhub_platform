@@ -27,7 +27,6 @@ export default function ParticipantsTab({ eventId }) {
     }, [search, ticketId, from, to, page]);
 
     const load = useCallback(() => {
-        setLoading(true);
         api.get(`/api/events/${eventId}/participants`, { params: buildParams() })
             .then((res) => {
                 setData(res.data);

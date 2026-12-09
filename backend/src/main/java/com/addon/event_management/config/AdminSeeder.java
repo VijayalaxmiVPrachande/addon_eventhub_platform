@@ -29,6 +29,9 @@ public class AdminSeeder implements CommandLineRunner {
     public void run(String... args) {
         if (organizationRepository.existsByRole(Role.ADMIN))
             return;
+        if (adminPassword == null || adminPassword.isBlank()) {
+            throw new IllegalStateException("ADMIN_PASSWORD must be set to seed the initial admin account");
+        }
         organizationRepository.save(Organization.builder()
                 .name("Platform Admin")
                 .email(adminEmail.toLowerCase())

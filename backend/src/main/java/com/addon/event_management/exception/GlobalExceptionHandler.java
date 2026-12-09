@@ -52,6 +52,11 @@ public class GlobalExceptionHandler {
                 "Invalid request body. Check date (yyyy-MM-dd), time (HH:mm) and mode values", null);
     }
 
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", null);
+    }
+
     private ResponseEntity<Map<String, Object>> build(HttpStatus status, String message, Object errors) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now().toString());

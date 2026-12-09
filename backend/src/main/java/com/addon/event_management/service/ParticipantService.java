@@ -183,7 +183,8 @@ public class ParticipantService {
         String val = raw == null ? "" : raw;
         if (!val.isEmpty()) {
             char first = val.charAt(0);
-            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+            boolean isPurePhone = val.matches("^\\+[0-9\\s()-]{7,20}$");
+            if (!isPurePhone && (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r')) {
                 val = "'" + val;
             }
         }

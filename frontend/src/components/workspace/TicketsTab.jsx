@@ -33,7 +33,6 @@ export default function TicketsTab({ eventId }) {
     };
 
     useEffect(() => {
-        setLoading(true);
         api.get(`/api/events/${eventId}/ticketing`)
             .then((res) => applyResponse(res.data))
             .catch((err) => setError(err.response?.data?.message || "Could not load ticketing settings"))

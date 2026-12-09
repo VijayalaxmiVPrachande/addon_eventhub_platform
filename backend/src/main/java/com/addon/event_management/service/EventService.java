@@ -1,5 +1,7 @@
 package com.addon.event_management.service;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -28,10 +30,14 @@ public class EventService {
     private final RegistrationRepository registrationRepository;
     private final TicketCategoryRepository ticketCategoryRepository;
     private final FileStorageService fileStorageService;
+    private final Clock clock;
 
     @Transactional
     public EventResponse create(Long orgId, EventRequest req) {
         validateTimes(req);
+        if (req.eventDate().isBefore(LocalDate.now(clock))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Event date cannot be in the past");
+        }
         Event event = new Event();
         apply(event, req);
         event.setOrganization(organizationRepository.getReferenceById(orgId));

@@ -157,10 +157,10 @@ erDiagram
 | `DB_URL` | MySQL JDBC URL | `jdbc:mysql://localhost:3306/event_management?createDatabaseIfNotExist=true` |
 | `DB_USERNAME` | MySQL username | `root` |
 | `DB_PASSWORD` | MySQL password | `changeme` |
-| `JWT_SECRET` | HMAC-SHA signing key (min 32 chars) | dev fallback in properties |
+| `JWT_SECRET` | HMAC-SHA signing key (min 32 chars, **required**) | _(none — fails fast if missing)_ |
 | `JWT_EXPIRATION_MS` | Token lifetime in ms | `86400000` (24h) |
 | `ADMIN_EMAIL` | Seeded admin email | `admin@eventplatform.com` |
-| `ADMIN_PASSWORD` | Seeded admin password | `Admin@12345` |
+| `ADMIN_PASSWORD` | Seeded admin password (**required** on first seed) | _(none — fails fast if missing)_ |
 | `CORS_ALLOWED_ORIGIN` | Frontend origin | `http://localhost:5173` |
 | `UPLOAD_DIR` | Local upload folder | `uploads` |
 | `APP_TIMEZONE` | Application timezone for registration windows | `Asia/Kolkata` |
@@ -213,13 +213,15 @@ erDiagram
 
 ### Known Limitations
 - **Local file storage**: Uploaded logos, banners, and section images are stored on local disk (`backend/uploads/`), which is ephemeral on free container hosts unless backed by a persistent volume or object storage (S3/Cloudinary).
-- **JWT in `localStorage`**: Chosen for simplicity in an SPA; production apps with stricter XSS requirements would use `HttpOnly` cookies.
+- **JWT in `localStorage` & client-side logout**: Logout removes the token on the client; there is no server-side token revocation list until token expiry (admin deactivation still blocks tokens immediately via DB lookup).
 - **No rate limiting**: Public registration and login endpoints do not have rate limiting enabled.
 
 ---
 
 ## 7. Assumptions Made
-- **Timezone**: Registration open/close windows (`LocalDateTime`) are evaluated against a single configurable `APP_TIMEZONE` (`Asia/Kolkata` by default) via an injected `Clock` bean.
+- **Timezone**: Registration open/close windows (`LocalDateTime`) and dashboard upcoming/past splits are evaluated against `APP_TIMEZONE` (`Asia/Kolkata` by default) via an injected `Clock` bean (`TZ=Asia/Kolkata` is also set in `backend/Dockerfile`).
+- **One registration per email per event**: Enforced case-insensitively (`UNIQUE(event_id, email)`).
+- **Past events**: New events cannot be created with a past date. If no `registrationEnd` is set, registration automatically closes once the event's `eventDate` + `endTime` passes.
 - **Core participant fields**: Full Name and Email are always collected and cannot be removed from the registration form; Phone is an optional preset field in the form builder.
 - **Publishing rule**: An event must have at least one ticket category before it can be published.
 
@@ -235,5 +237,9 @@ erDiagram
 
 ## 9. Deployment Notes
 
-- **Frontend (Vercel / Netlify)**: Set `VITE_API_URL` to your deployed backend URL. `frontend/vercel.json` is included so deep links like `/event/techfest-2027` rewrite to `/index.html`.
-- **Backend (Render / Railway)**: `backend/Dockerfile` is included. Set all environment variables from Section 4 (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optional `MAIL_*`).
+- **Frontend (Vercel / Netlify)**: Set `VITE_API_URL` to your deployed backend URL **before building** (Vite bakes `VITE_*` variables into the bundle at build time). `frontend/vercel.json` is included so deep links like `/event/techfest-2027` rewrite to `/index.html`.
+- **Backend (Render / Railway)**: `backend/Dockerfile` is included (with `ENV TZ=Asia/Kolkata`).
+  - Set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (32+ chars), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ALLOWED_ORIGIN`, and optional `MAIL_*`.
+  - **`CORS_ALLOWED_ORIGIN`** must match your frontend URL **exactly** with **no trailing slash** (e.g. `https://your-app.vercel.app`).
+  - **Hosted MySQL SSL**: Most managed MySQL providers require SSL parameters in `DB_URL` (e.g. `?useSSL=true&requireSSL=true`).
+  - **Persistent uploads**: Mount a persistent volume at `UPLOAD_DIR` (or switch `FileStorageService` to Cloudinary/S3) before deploying so uploaded banners and logos survive redeploys.

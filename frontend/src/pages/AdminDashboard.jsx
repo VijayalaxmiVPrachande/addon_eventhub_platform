@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import api from "../api/axios";
 import StatusBadge from "../components/StatusBadge";
 import { formatDate } from "../utils/format";
@@ -18,35 +18,28 @@ export default function AdminDashboard() {
     const [takedownTarget, setTakedownTarget] = useState(null);
     const [takedownReason, setTakedownReason] = useState("");
 
-    const loadAll = useCallback(async () => {
-        setLoading(true);
-        try {
-            const orgParams = { size: 50 };
-            if (orgSearch.trim()) orgParams.search = orgSearch.trim();
-            if (orgActive !== "") orgParams.active = orgActive;
-
-            const evtParams = { size: 50 };
-            if (eventStatus) evtParams.status = eventStatus;
-
-            const [sRes, oRes, eRes] = await Promise.all([
-                api.get("/api/admin/stats"),
-                api.get("/api/admin/organizations", { params: orgParams }),
-                api.get("/api/admin/events", { params: evtParams }),
-            ]);
-            setStats(sRes.data);
-            setOrgs(oRes.data.content || []);
-            setEvents(eRes.data.content || []);
-            setError("");
-        } catch (err) {
-            setError(err.response?.data?.message || "Could not load admin data");
-        } finally {
-            setLoading(false);
-        }
-    }, [orgSearch, orgActive, eventStatus]);
-
     useEffect(() => {
-        loadAll();
-    }, [loadAll]);
+        const orgParams = { size: 50 };
+        if (orgSearch.trim()) orgParams.search = orgSearch.trim();
+        if (orgActive !== "") orgParams.active = orgActive;
+
+        const evtParams = { size: 50 };
+        if (eventStatus) evtParams.status = eventStatus;
+
+        Promise.all([
+            api.get("/api/admin/stats"),
+            api.get("/api/admin/organizations", { params: orgParams }),
+            api.get("/api/admin/events", { params: evtParams }),
+        ])
+            .then(([sRes, oRes, eRes]) => {
+                setStats(sRes.data);
+                setOrgs(oRes.data.content || []);
+                setEvents(eRes.data.content || []);
+                setError("");
+            })
+            .catch((err) => setError(err.response?.data?.message || "Could not load admin data"))
+            .finally(() => setLoading(false));
+    }, [orgSearch, orgActive, eventStatus]);
 
     const toggleOrgActive = async (org) => {
         setError("");

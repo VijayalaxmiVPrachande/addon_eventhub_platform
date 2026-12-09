@@ -1,5 +1,6 @@
 package com.addon.event_management.service;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
@@ -20,10 +21,11 @@ public class DashboardService {
     private final EventRepository eventRepository;
     private final RegistrationRepository registrationRepository;
     private final EventService eventService;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public DashboardResponse build(Long orgId) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         return new DashboardResponse(
                 eventRepository.countByOrganization_Id(orgId),
                 eventRepository.countByOrganization_IdAndStatusAndTakenDownFalse(orgId, EventStatus.PUBLISHED),

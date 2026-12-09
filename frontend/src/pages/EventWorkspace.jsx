@@ -35,7 +35,6 @@ export default function EventWorkspace() {
     const [deleting, setDeleting] = useState(false);
 
     const loadEvent = useCallback(() => {
-        setLoading(true);
         api.get(`/api/events/${id}`)
             .then((res) => {
                 setEvent(res.data);

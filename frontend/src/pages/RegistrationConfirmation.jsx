@@ -24,7 +24,6 @@ export default function RegistrationConfirmation() {
 
     useEffect(() => {
         if (data || !code) return;
-        setLoading(true);
         api.get(`/api/public/registrations/${encodeURIComponent(code)}`)
             .then((res) => setData(res.data))
             .catch(() => setError("Registration confirmation not found."))

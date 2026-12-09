@@ -68,6 +68,10 @@ public class PublicRegistrationService {
         if (event.getRegistrationEnd() != null && now.isAfter(event.getRegistrationEnd())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Registrations have ended");
         }
+        if (event.getRegistrationEnd() == null
+                && LocalDateTime.of(event.getEventDate(), event.getEndTime()).isBefore(now)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "This event has already ended");
+        }
 
         TicketCategory ticket = ticketRepository.findByIdAndEventIdForUpdate(req.ticketCategoryId(), event.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Selected ticket category is invalid"));
@@ -221,7 +225,7 @@ public class PublicRegistrationService {
             case TEXTAREA -> val.length() > 2000 ? field.getLabel() + " must be at most 2000 characters" : null;
             case EMAIL -> (!EMAIL_PATTERN.matcher(val).matches() || val.length() > 150)
                     ? "Enter a valid email for " + field.getLabel() : null;
-            case PHONE -> !PHONE_PATTERN.matcher(val).matches()
+            case PHONE -> !PHONE_PATTERN.matcher(val.replaceAll("[\\s()-]", "")).matches()
                     ? field.getLabel() + " must be 10-15 digits (optional +)" : null;
             case NUMBER -> {
                 try {

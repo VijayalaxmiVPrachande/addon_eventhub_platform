@@ -45,7 +45,6 @@ export default function FormBuilderTab({ eventId }) {
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
-        setLoading(true);
         api.get(`/api/events/${eventId}/form-fields`)
             .then((res) => setFields(res.data))
             .catch((err) => setError(err.response?.data?.message || "Could not load form fields"))

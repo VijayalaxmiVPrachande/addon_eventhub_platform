@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import java.time.Clock;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -26,6 +27,7 @@ class EventServiceOwnershipTest {
     @Mock private RegistrationRepository registrationRepository;
     @Mock private TicketCategoryRepository ticketCategoryRepository;
     @Mock private FileStorageService fileStorageService;
+    @Mock private Clock clock;
 
     @InjectMocks
     private EventService eventService;

@@ -345,7 +345,6 @@ export default function LandingPageTab({ eventId }) {
     const [savingSection, setSavingSection] = useState(false);
 
     useEffect(() => {
-        setLoading(true);
         api.get(`/api/events/${eventId}/page`)
             .then((res) => {
                 const s = res.data.settings;

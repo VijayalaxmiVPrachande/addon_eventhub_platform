@@ -21,6 +21,7 @@ export default function PublicEventPage() {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
+    const [loadError, setLoadError] = useState("");
 
     const [ticketCategoryId, setTicketCategoryId] = useState("");
     const [name, setName] = useState("");
@@ -30,22 +31,31 @@ export default function PublicEventPage() {
     const [submitError, setSubmitError] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
-    const loadEvent = () => {
-        setLoading(true);
+    const fetchEvent = () => {
         api.get(`/api/public/events/${slug}`)
             .then((res) => {
                 setData(res.data);
                 setNotFound(false);
+                setLoadError("");
                 const firstAvailable = res.data.tickets?.find((t) => t.remaining > 0);
                 if (firstAvailable) {
                     setTicketCategoryId(String(firstAvailable.id));
                 }
             })
-            .catch(() => setNotFound(true))
+            .catch((err) => {
+                if (err.response?.status === 404) {
+                    setNotFound(true);
+                } else {
+                    setLoadError("Could not reach the server. Please try again later.");
+                }
+            })
             .finally(() => setLoading(false));
     };
 
-    useEffect(loadEvent, [slug]);
+    useEffect(() => {
+        fetchEvent();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [slug]);
 
     const setAnswer = (fieldId, value) => {
         setAnswers((prev) => ({ ...prev, [fieldId]: value }));
@@ -81,7 +91,7 @@ export default function PublicEventPage() {
             }
             if (!val) continue;
             if (f.type === "EMAIL" && !EMAIL_RE.test(val)) e[key] = `Enter a valid email for ${f.label}`;
-            if (f.type === "PHONE" && !PHONE_RE.test(val)) e[key] = `${f.label} must be 10-15 digits (optional +)`;
+            if (f.type === "PHONE" && !PHONE_RE.test(val.replace(/[\s()-]/g, ""))) e[key] = `${f.label} must be 10-15 digits (optional +)`;
             if (f.type === "NUMBER" && Number.isNaN(Number(val))) e[key] = `${f.label} must be a valid number`;
         }
         return e;
@@ -121,6 +131,24 @@ export default function PublicEventPage() {
 
     if (loading) {
         return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading event...</div>;
+    }
+
+    if (loadError) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+                <div className="bg-white rounded-2xl shadow-sm p-8 max-w-md w-full text-center space-y-3">
+                    <h1 className="text-xl font-bold text-gray-900">Unable to load event</h1>
+                    <p className="text-sm text-gray-500">{loadError}</p>
+                    <button
+                        type="button"
+                        onClick={() => { setLoading(true); setLoadError(""); fetchEvent(); }}
+                        className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700"
+                    >
+                        Retry
+                    </button>
+                </div>
+            </div>
+        );
     }
 
     if (notFound || !data) {
