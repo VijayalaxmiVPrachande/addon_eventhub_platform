@@ -6,6 +6,7 @@ import EventForm from "./EventForm";
 import TicketsTab from "../components/workspace/TicketsTab";
 import FormBuilderTab from "../components/workspace/FormBuilderTab";
 import LandingPageTab from "../components/workspace/LandingPageTab";
+import ParticipantsTab from "../components/workspace/ParticipantsTab";
 import { formatDate, formatTime } from "../utils/format";
 
 const TABS = [
@@ -342,11 +343,7 @@ export default function EventWorkspace() {
             {activeTab === "tickets" && <TicketsTab eventId={event.id} />}
             {activeTab === "form" && <FormBuilderTab eventId={event.id} />}
             {activeTab === "landing" && <LandingPageTab eventId={event.id} />}
-            {activeTab === "participants" && (
-                <div className="bg-white rounded-2xl shadow-sm p-8 text-center text-sm text-gray-500">
-                    Participants management will be available here next.
-                </div>
-            )}
+            {activeTab === "participants" && <ParticipantsTab eventId={event.id} />}
         </div>
     );
 }
