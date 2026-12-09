@@ -3,8 +3,11 @@ package com.addon.event_management.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -110,4 +113,27 @@ public class Event {
      * Overall registration limit for the event; null means no event-level limit.
      */
     private Integer maxRegistrations;
+
+    @Column(nullable = false)
+    private boolean registrationClosed = false;
+
+    @Column(length = 200)
+    private String headline;
+
+    @Column(length = 300)
+    private String tagline;
+
+    @Convert(converter = StringListConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private List<String> highlights = new ArrayList<>();
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private EventTemplate template = EventTemplate.CLASSIC;
+
+    @Column(nullable = false, length = 20)
+    private String primaryColor = "#4f46e5";
+
+    @Column(nullable = false, length = 50)
+    private String fontFamily = "Inter";
 }

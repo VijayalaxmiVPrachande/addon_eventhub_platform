@@ -14,5 +14,5 @@ public record EventResponse(
         String contactEmail, String contactPhone,
         String bannerUrl, String logoUrl,
         EventStatus status, boolean takenDown, String takedownReason,
-        long registrationCount, LocalDateTime createdAt) {
+        boolean registrationClosed, long registrationCount, LocalDateTime createdAt) {
 }

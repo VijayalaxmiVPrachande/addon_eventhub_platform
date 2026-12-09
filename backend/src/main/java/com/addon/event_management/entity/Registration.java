@@ -49,10 +49,6 @@ public class Registration {
     @Column(length = 20)
     private String phone;
 
-    /** Answers to the dynamic form fields, stored as JSON text. */
-    @Column(columnDefinition = "TEXT")
-    private String answers;
-
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

@@ -94,7 +94,7 @@ public class EventService {
                 e.getContactEmail(), e.getContactPhone(),
                 e.getBannerPath(), e.getLogoPath(),
                 e.getStatus(), e.isTakenDown(), e.getTakedownReason(),
-                registrationRepository.countByEvent_Id(e.getId()), e.getCreatedAt());
+                e.isRegistrationClosed(), registrationRepository.countByEvent_Id(e.getId()), e.getCreatedAt());
     }
 
     private void apply(Event e, EventRequest r) {

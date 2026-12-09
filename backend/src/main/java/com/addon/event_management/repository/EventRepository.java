@@ -15,6 +15,8 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     Optional<Event> findByIdAndOrganization_Id(Long id, Long orgId);
 
+    Optional<Event> findBySlug(String slug);
+
     boolean existsBySlug(String slug);
 
     long countByOrganization_Id(Long orgId);
