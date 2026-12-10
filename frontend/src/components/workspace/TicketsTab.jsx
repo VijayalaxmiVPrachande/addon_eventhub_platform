@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Pencil, Plus, Ticket, Trash2 } from "lucide-react";
 import api from "../../api/axios";
+import { Alert, Badge, Button, Card, EmptyState, TableSkeleton } from "../ui";
 
 const toInputDateTime = (val) => (val ? val.slice(0, 16) : "");
 
@@ -140,24 +142,24 @@ export default function TicketsTab({ eventId }) {
         }
     };
 
-    if (loading) return <p className="text-gray-500">Loading tickets & limits...</p>;
+    if (loading) return <TableSkeleton rows={4} />;
 
     return (
         <div className="space-y-6">
-            {error && <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>}
-            {notice && <div className="rounded-lg bg-green-50 text-green-700 px-4 py-3 text-sm">{notice}</div>}
+            {error && <Alert variant="error">{error}</Alert>}
+            {notice && <Alert variant="success">{notice}</Alert>}
 
-            <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
+            <Card className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 className="text-lg font-semibold text-gray-900">Registration window & overall capacity</h2>
-                        <p className="text-sm text-gray-500">All tickets are free. Leave window dates blank to allow registrations anytime while published.</p>
+                        <h2 className="text-lg font-semibold text-slate-900">Registration window &amp; overall capacity</h2>
+                        <p className="text-sm text-slate-500">All tickets are free. Leave window dates blank to allow registrations anytime while published.</p>
                     </div>
                     {data && (
-                        <div className="text-sm text-gray-600 bg-gray-50 rounded-lg px-3 py-1.5">
-                            Total registered: <span className="font-semibold text-gray-900">{data.totalRegistrations}</span>
+                        <div className="flex items-center gap-2 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
+                            <span className="text-slate-600">Total registered: <strong className="text-slate-900">{data.totalRegistrations}</strong></span>
                             {data.seatsRemaining != null && (
-                                <> · Remaining overall: <span className="font-semibold text-indigo-600">{data.seatsRemaining}</span></>
+                                <span className="text-slate-600">· Remaining: <strong className="text-indigo-600">{data.seatsRemaining}</strong></span>
                             )}
                         </div>
                     )}
@@ -165,75 +167,78 @@ export default function TicketsTab({ eventId }) {
 
                 <form onSubmit={handleSaveSettings} className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Registration opens</label>
+                        <label htmlFor="reg-start" className="block text-sm font-medium text-slate-700 mb-1">Registration opens</label>
                         <input
+                            id="reg-start"
                             type="datetime-local"
                             value={settings.registrationStart}
                             onChange={(e) => setSettings({ ...settings, registrationStart: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Registration closes</label>
+                        <label htmlFor="reg-end" className="block text-sm font-medium text-slate-700 mb-1">Registration closes</label>
                         <input
+                            id="reg-end"
                             type="datetime-local"
                             value={settings.registrationEnd}
                             onChange={(e) => setSettings({ ...settings, registrationEnd: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Max total registrations (optional)</label>
+                        <label htmlFor="reg-max" className="block text-sm font-medium text-slate-700 mb-1">Max total registrations (optional)</label>
                         <input
+                            id="reg-max"
                             type="number"
                             min="1"
                             placeholder="Unlimited"
                             value={settings.maxRegistrations}
                             onChange={(e) => setSettings({ ...settings, maxRegistrations: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                     </div>
                     <div className="md:col-span-3 flex justify-end">
-                        <button
-                            type="submit"
-                            disabled={savingSettings}
-                            className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700 disabled:opacity-60"
-                        >
+                        <Button type="submit" loading={savingSettings}>
                             {savingSettings ? "Saving..." : "Save limits"}
-                        </button>
+                        </Button>
                     </div>
                 </form>
-            </section>
+            </Card>
 
-            <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
+            <Card className="space-y-4">
                 <div>
-                    <h2 className="text-lg font-semibold text-gray-900">Ticket categories</h2>
-                    <p className="text-sm text-gray-500">At least one ticket category is required before publishing the event.</p>
+                    <h2 className="text-lg font-semibold text-slate-900">Ticket categories</h2>
+                    <p className="text-sm text-slate-500">At least one ticket category is required before publishing the event.</p>
                 </div>
 
                 {data?.tickets?.length === 0 ? (
-                    <p className="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">No ticket categories yet. Add one below (e.g. General Pass, Student Pass, VIP).</p>
+                    <EmptyState
+                        icon={Ticket}
+                        title="No ticket categories yet"
+                        description="Add a free ticket category below (e.g. General Admission, Student Pass, VIP)."
+                    />
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left">
-                            <thead className="text-gray-500 border-b">
+                            <thead className="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
                                 <tr>
-                                    <th className="py-2 pr-4">Category</th>
-                                    <th className="py-2 pr-4">Capacity</th>
-                                    <th className="py-2 pr-4">Registered</th>
-                                    <th className="py-2 pr-4">Remaining</th>
-                                    <th className="py-2 text-right">Actions</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Category</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Capacity</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Registered</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Remaining</th>
+                                    <th className="py-2.5 text-right font-semibold">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y">
+                            <tbody className="divide-y divide-slate-100">
                                 {data?.tickets?.map((t) => (
-                                    <tr key={t.id}>
-                                        <td className="py-3 pr-4 font-medium text-gray-900">
+                                    <tr key={t.id} className="hover:bg-slate-50/70">
+                                        <td className="py-3 pr-4 font-medium text-slate-900">
                                             {editingId === t.id ? (
                                                 <input
                                                     value={editForm.name}
                                                     onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                                                    className="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-sm"
+                                                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
                                                 />
                                             ) : (
                                                 t.name
@@ -246,54 +251,45 @@ export default function TicketsTab({ eventId }) {
                                                     min={Math.max(1, t.registered)}
                                                     value={editForm.quantity}
                                                     onChange={(e) => setEditForm({ ...editForm, quantity: e.target.value })}
-                                                    className="w-24 rounded-lg border border-gray-300 px-2.5 py-1 text-sm"
+                                                    className="w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
                                                 />
                                             ) : (
                                                 t.quantity
                                             )}
                                         </td>
-                                        <td className="py-3 pr-4 text-gray-600">{t.registered}</td>
+                                        <td className="py-3 pr-4 text-slate-600">{t.registered}</td>
                                         <td className="py-3 pr-4">
-                                            <span className={`font-medium ${t.remaining === 0 ? "text-red-600" : "text-green-700"}`}>
-                                                {t.remaining}
-                                            </span>
+                                            <Badge variant={t.remaining === 0 ? "danger" : "success"}>
+                                                {t.remaining === 0 ? "Sold out" : `${t.remaining} left`}
+                                            </Badge>
                                         </td>
-                                        <td className="py-3 text-right space-x-3">
+                                        <td className="py-3 text-right space-x-2">
                                             {editingId === t.id ? (
                                                 <>
-                                                    <button
-                                                        type="button"
-                                                        disabled={savingEdit}
-                                                        onClick={() => handleUpdateTicket(t.id)}
-                                                        className="text-indigo-600 font-medium hover:underline"
-                                                    >
+                                                    <Button type="button" size="sm" loading={savingEdit} onClick={() => handleUpdateTicket(t.id)}>
                                                         Save
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setEditingId(null)}
-                                                        className="text-gray-500 hover:text-gray-800"
-                                                    >
+                                                    </Button>
+                                                    <Button type="button" variant="ghost" size="sm" onClick={() => setEditingId(null)}>
                                                         Cancel
-                                                    </button>
+                                                    </Button>
                                                 </>
                                             ) : (
                                                 <>
                                                     <button
                                                         type="button"
                                                         onClick={() => startEdit(t)}
-                                                        className="text-indigo-600 font-medium hover:underline"
+                                                        className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline px-2 py-1 cursor-pointer"
                                                     >
-                                                        Edit
+                                                        <Pencil className="h-3.5 w-3.5" /> Edit
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => handleDeleteTicket(t.id)}
                                                         disabled={t.registered > 0}
                                                         title={t.registered > 0 ? "Cannot delete a ticket that already has registrations" : "Delete ticket"}
-                                                        className="text-gray-500 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                                                        className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed px-2 py-1 cursor-pointer"
                                                     >
-                                                        Delete
+                                                        <Trash2 className="h-3.5 w-3.5" /> Delete
                                                     </button>
                                                 </>
                                             )}
@@ -305,35 +301,34 @@ export default function TicketsTab({ eventId }) {
                     </div>
                 )}
 
-                <form onSubmit={handleAddTicket} className="pt-3 border-t flex flex-wrap items-end gap-3">
+                <form onSubmit={handleAddTicket} className="pt-4 border-t border-slate-100 flex flex-wrap items-end gap-3">
                     <div className="flex-1 min-w-[200px]">
-                        <label className="block text-sm font-medium text-gray-700 mb-1">New category name</label>
+                        <label htmlFor="new-ticket-name" className="block text-sm font-medium text-slate-700 mb-1">New category name</label>
                         <input
+                            id="new-ticket-name"
                             placeholder="e.g. General Admission"
                             value={newTicket.name}
                             onChange={(e) => setNewTicket({ ...newTicket, name: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                     </div>
                     <div className="w-36">
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                        <label htmlFor="new-ticket-qty" className="block text-sm font-medium text-slate-700 mb-1">Quantity</label>
                         <input
+                            id="new-ticket-qty"
                             type="number"
                             min="1"
                             value={newTicket.quantity}
                             onChange={(e) => setNewTicket({ ...newTicket, quantity: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                     </div>
-                    <button
-                        type="submit"
-                        disabled={addingTicket}
-                        className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700 disabled:opacity-60"
-                    >
-                        {addingTicket ? "Adding..." : "+ Add ticket"}
-                    </button>
+                    <Button type="submit" loading={addingTicket}>
+                        <Plus className="h-4 w-4" />
+                        {addingTicket ? "Adding..." : "Add ticket"}
+                    </Button>
                 </form>
-            </section>
+            </Card>
         </div>
     );
 }

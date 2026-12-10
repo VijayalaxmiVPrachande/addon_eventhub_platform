@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import api from "../../api/axios";
+import { Alert, Badge, Button, Card, TableSkeleton } from "../ui";
 
 const FIELD_TYPES = [
     { value: "TEXT", label: "Short text" },
@@ -161,19 +163,17 @@ export default function FormBuilderTab({ eventId }) {
     const addOption = () => setDraft({ ...draft, options: [...draft.options, ""] });
     const removeOption = (idx) => setDraft({ ...draft, options: draft.options.filter((_, i) => i !== idx) });
 
-    if (loading) return <p className="text-gray-500">Loading registration form builder...</p>;
+    if (loading) return <TableSkeleton rows={5} />;
 
     return (
         <div className="space-y-6">
-            {error && <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>}
-            {notice && <div className="rounded-lg bg-green-50 text-green-700 px-4 py-3 text-sm">{notice}</div>}
+            {error && <Alert variant="error">{error}</Alert>}
+            {notice && <Alert variant="success">{notice}</Alert>}
 
-            <section className="bg-white rounded-2xl shadow-sm p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 className="font-semibold text-gray-900">Quick-add common fields</h2>
-                        <p className="text-xs text-gray-500">Full Name and Email are always collected automatically.</p>
-                    </div>
+            <Card className="space-y-3">
+                <div>
+                    <h2 className="font-semibold text-slate-900">Quick-add common fields</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">Full Name and Email are always collected automatically.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {PRESETS.map((p) => (
@@ -182,50 +182,53 @@ export default function FormBuilderTab({ eventId }) {
                             type="button"
                             disabled={saving}
                             onClick={() => handleQuickAdd(p)}
-                            className="rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 px-3 py-1 text-xs font-medium hover:bg-indigo-100 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 px-3 py-1.5 text-xs font-medium hover:bg-indigo-100 disabled:opacity-50 transition-colors cursor-pointer"
                         >
-                            + {p.label}
+                            <Plus className="h-3 w-3" />
+                            {p.label}
                         </button>
                     ))}
                 </div>
-            </section>
+            </Card>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 <div className="space-y-6">
-                    <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
-                        <h2 className="text-lg font-semibold text-gray-900">
+                    <Card className="space-y-4">
+                        <h2 className="text-lg font-semibold text-slate-900">
                             {editingId ? "Edit field" : "Add custom field"}
                         </h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Field label *</label>
+                                <label htmlFor="ff-label" className="block text-sm font-medium text-slate-700 mb-1">Field label *</label>
                                 <input
+                                    id="ff-label"
                                     placeholder="e.g. T-shirt size"
                                     value={draft.label}
                                     onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Field type</label>
+                                    <label htmlFor="ff-type" className="block text-sm font-medium text-slate-700 mb-1">Field type</label>
                                     <select
+                                        id="ff-type"
                                         value={draft.type}
                                         onChange={(e) => setDraft({ ...draft, type: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                                     >
                                         {FIELD_TYPES.map((t) => (
                                             <option key={t.value} value={t.value}>{t.label}</option>
                                         ))}
                                     </select>
                                 </div>
-                                <label className="flex items-center gap-2 text-sm font-medium text-gray-700 pt-5 cursor-pointer">
+                                <label className="flex items-center gap-2 text-sm font-medium text-slate-700 pt-5 cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={draft.required}
                                         onChange={(e) => setDraft({ ...draft, required: e.target.checked })}
-                                        className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                     />
                                     Required field
                                 </label>
@@ -234,8 +237,8 @@ export default function FormBuilderTab({ eventId }) {
                             {TYPES_WITH_OPTIONS.has(draft.type) && (
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-sm font-medium text-gray-700">Options</label>
-                                        <button type="button" onClick={addOption} className="text-xs text-indigo-600 font-medium hover:underline">
+                                        <label className="text-sm font-medium text-slate-700">Options</label>
+                                        <button type="button" onClick={addOption} className="text-xs text-indigo-600 font-medium hover:underline cursor-pointer">
                                             + Add option
                                         </button>
                                     </div>
@@ -246,13 +249,13 @@ export default function FormBuilderTab({ eventId }) {
                                                     placeholder={`Option ${idx + 1}`}
                                                     value={opt}
                                                     onChange={(e) => updateOption(idx, e.target.value)}
-                                                    className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                                                    className="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500"
                                                 />
                                                 {draft.options.length > 1 && (
                                                     <button
                                                         type="button"
                                                         onClick={() => removeOption(idx)}
-                                                        className="text-xs text-gray-400 hover:text-red-600 px-1"
+                                                        className="text-xs text-slate-400 hover:text-red-600 px-1 cursor-pointer"
                                                     >
                                                         Remove
                                                     </button>
@@ -264,117 +267,117 @@ export default function FormBuilderTab({ eventId }) {
                             )}
 
                             <div className="flex items-center gap-3 pt-1">
-                                <button
-                                    type="submit"
-                                    disabled={saving}
-                                    className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700 disabled:opacity-60"
-                                >
+                                <Button type="submit" loading={saving}>
                                     {saving ? "Saving..." : editingId ? "Update field" : "Add field"}
-                                </button>
+                                </Button>
                                 {editingId && (
-                                    <button type="button" onClick={resetDraft} className="text-sm text-gray-600 hover:text-gray-900">
+                                    <Button type="button" variant="ghost" onClick={resetDraft}>
                                         Cancel
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
                         </form>
-                    </section>
+                    </Card>
 
-                    <section className="bg-white rounded-2xl shadow-sm p-6 space-y-3">
-                        <h2 className="text-lg font-semibold text-gray-900">Configured fields ({fields.length})</h2>
+                    <Card className="space-y-3">
+                        <h2 className="text-lg font-semibold text-slate-900">Configured fields ({fields.length})</h2>
                         {fields.length === 0 ? (
-                            <p className="text-sm text-gray-500">No custom fields added yet. Visitors will only be asked for Full Name and Email.</p>
+                            <p className="text-sm text-slate-500">No custom fields added yet. Visitors will only be asked for Full Name and Email.</p>
                         ) : (
-                            <ul className="divide-y">
+                            <ul className="divide-y divide-slate-100">
                                 {fields.map((f, i) => (
                                     <li key={f.id} className="py-3 flex items-start justify-between gap-3">
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="font-medium text-gray-900">{f.label}</span>
-                                                <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full">
+                                                <span className="font-medium text-slate-900">{f.label}</span>
+                                                <Badge variant="neutral">
                                                     {FIELD_TYPES.find((t) => t.value === f.type)?.label || f.type}
-                                                </span>
-                                                {f.required && (
-                                                    <span className="text-xs bg-red-50 text-red-700 px-2 py-0.5 rounded-full">Required</span>
-                                                )}
+                                                </Badge>
+                                                {f.required && <Badge variant="danger">Required</Badge>}
                                             </div>
                                             {f.options?.length > 0 && (
-                                                <p className="text-xs text-gray-500 mt-1 truncate">
+                                                <p className="text-xs text-slate-500 mt-1 truncate">
                                                     Options: {f.options.join(", ")}
                                                 </p>
                                             )}
                                         </div>
-                                        <div className="flex items-center gap-2 shrink-0 text-xs">
+                                        <div className="flex items-center gap-1 shrink-0 text-xs">
                                             <button
                                                 type="button"
                                                 disabled={i === 0}
                                                 onClick={() => moveField(i, -1)}
-                                                className="px-2 py-1 rounded border text-gray-600 hover:bg-gray-50 disabled:opacity-30"
+                                                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-30 cursor-pointer"
                                                 title="Move up"
+                                                aria-label="Move up"
                                             >
-                                                ↑
+                                                <ArrowUp className="h-3.5 w-3.5" />
                                             </button>
                                             <button
                                                 type="button"
                                                 disabled={i === fields.length - 1}
                                                 onClick={() => moveField(i, 1)}
-                                                className="px-2 py-1 rounded border text-gray-600 hover:bg-gray-50 disabled:opacity-30"
+                                                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-30 cursor-pointer"
                                                 title="Move down"
+                                                aria-label="Move down"
                                             >
-                                                ↓
+                                                <ArrowDown className="h-3.5 w-3.5" />
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => startEdit(f)}
-                                                className="text-indigo-600 font-medium hover:underline px-1"
+                                                className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                                                title="Edit field"
+                                                aria-label="Edit field"
                                             >
-                                                Edit
+                                                <Pencil className="h-3.5 w-3.5" />
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => handleDelete(f.id)}
-                                                className="text-gray-500 hover:text-red-600 px-1"
+                                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                                                title="Delete field"
+                                                aria-label="Delete field"
                                             >
-                                                Delete
+                                                <Trash2 className="h-3.5 w-3.5" />
                                             </button>
                                         </div>
                                     </li>
                                 ))}
                             </ul>
                         )}
-                    </section>
+                    </Card>
                 </div>
 
-                <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
-                    <div className="border-b pb-3">
-                        <h2 className="text-lg font-semibold text-gray-900">Live form preview</h2>
-                        <p className="text-xs text-gray-500">This is how the registration form will appear on your public event page.</p>
+                <Card className="space-y-4">
+                    <div className="border-b border-slate-100 pb-3">
+                        <h2 className="text-lg font-semibold text-slate-900">Live form preview</h2>
+                        <p className="text-xs text-slate-500">This is how the registration form will appear on your public event page.</p>
                     </div>
                     <div className="space-y-4 pointer-events-none opacity-90">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
-                            <input disabled placeholder="Jane Doe" className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm" />
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Full Name *</label>
+                            <input disabled placeholder="Jane Doe" className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
-                            <input disabled placeholder="jane@example.com" className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm" />
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Email *</label>
+                            <input disabled placeholder="jane@example.com" className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
                         </div>
                         {fields.map((f) => (
                             <div key={f.id}>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                <label className="block text-sm font-medium text-slate-700 mb-1">
                                     {f.label} {f.required ? "*" : ""}
                                 </label>
                                 {f.type === "TEXTAREA" ? (
-                                    <textarea disabled rows={2} className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm" />
+                                    <textarea disabled rows={2} className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
                                 ) : f.type === "DROPDOWN" ? (
-                                    <select disabled className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm">
+                                    <select disabled className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
                                         <option>Select {f.label}...</option>
                                         {f.options?.map((o) => <option key={o}>{o}</option>)}
                                     </select>
                                 ) : f.type === "RADIO" ? (
                                     <div className="space-y-1">
                                         {f.options?.map((o) => (
-                                            <label key={o} className="flex items-center gap-2 text-sm text-gray-700">
+                                            <label key={o} className="flex items-center gap-2 text-sm text-slate-700">
                                                 <input type="radio" disabled /> {o}
                                             </label>
                                         ))}
@@ -382,7 +385,7 @@ export default function FormBuilderTab({ eventId }) {
                                 ) : f.type === "CHECKBOX" ? (
                                     <div className="space-y-1">
                                         {f.options?.map((o) => (
-                                            <label key={o} className="flex items-center gap-2 text-sm text-gray-700">
+                                            <label key={o} className="flex items-center gap-2 text-sm text-slate-700">
                                                 <input type="checkbox" disabled /> {o}
                                             </label>
                                         ))}
@@ -391,13 +394,13 @@ export default function FormBuilderTab({ eventId }) {
                                     <input
                                         disabled
                                         type={f.type === "DATE" ? "date" : f.type === "NUMBER" ? "number" : "text"}
-                                        className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm"
+                                        className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm"
                                     />
                                 )}
                             </div>
                         ))}
                     </div>
-                </section>
+                </Card>
             </div>
         </div>
     );

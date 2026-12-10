@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Ticket } from "lucide-react";
 import api from "../api/axios";
 import PublicEventRenderer from "../components/PublicEventRenderer";
+import { Alert, Badge, Button, Card, Skeleton } from "../components/ui";
 
 const STATE_MESSAGES = {
     CANCELLED: { title: "Event cancelled", body: "This event has been cancelled by the organizer." },
@@ -121,7 +123,6 @@ export default function PublicEventPage() {
             if (body?.errors) setErrors(body.errors);
             setSubmitError(body?.message || "Could not complete registration. Please try again.");
             if (err.response?.status === 409) {
-                // Refresh seat counts if sold out
                 api.get(`/api/public/events/${slug}`).then((r) => setData(r.data)).catch(() => {});
             }
         } finally {
@@ -130,36 +131,41 @@ export default function PublicEventPage() {
     };
 
     if (loading) {
-        return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading event...</div>;
+        return (
+            <div className="min-h-screen bg-slate-50 max-w-5xl mx-auto px-4 py-12 space-y-6">
+                <Skeleton className="h-64 w-full rounded-3xl" />
+                <Skeleton className="h-10 w-72" />
+                <Skeleton className="h-48 w-full rounded-2xl" />
+            </div>
+        );
     }
 
     if (loadError) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-                <div className="bg-white rounded-2xl shadow-sm p-8 max-w-md w-full text-center space-y-3">
-                    <h1 className="text-xl font-bold text-gray-900">Unable to load event</h1>
-                    <p className="text-sm text-gray-500">{loadError}</p>
-                    <button
+            <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+                <Card className="max-w-md w-full text-center space-y-3">
+                    <h1 className="text-xl font-bold text-slate-900">Unable to load event</h1>
+                    <p className="text-sm text-slate-500">{loadError}</p>
+                    <Button
                         type="button"
                         onClick={() => { setLoading(true); setLoadError(""); fetchEvent(); }}
-                        className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700"
                     >
                         Retry
-                    </button>
-                </div>
+                    </Button>
+                </Card>
             </div>
         );
     }
 
     if (notFound || !data) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-                <div className="bg-white rounded-2xl shadow-sm p-8 max-w-md w-full text-center space-y-2">
-                    <h1 className="text-2xl font-bold text-gray-900">Event not found</h1>
-                    <p className="text-sm text-gray-500">
+            <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+                <Card className="max-w-md w-full text-center space-y-2">
+                    <h1 className="text-2xl font-bold text-slate-900">Event not found</h1>
+                    <p className="text-sm text-slate-500">
                         This event page does not exist or is not currently published.
                     </p>
-                </div>
+                </Card>
             </div>
         );
     }
@@ -168,40 +174,41 @@ export default function PublicEventPage() {
     const primaryColor = data.pageSettings?.primaryColor || "#4f46e5";
     const fieldErr = (k) => errors[k] && <p className="text-xs text-red-600 mt-1">{errors[k]}</p>;
     const inputCls = (k) =>
-        `w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-            errors[k] ? "border-red-500" : "border-gray-300"
+        `w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+            errors[k] ? "border-red-500" : "border-slate-300"
         }`;
 
     return (
         <PublicEventRenderer
             data={data}
             registrationSlot={
-                <section className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 space-y-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h2 className="text-2xl font-bold text-gray-900">Register for {data.name}</h2>
-                            <p className="text-sm text-gray-500">Free registration · Instant confirmation</p>
+                <Card className="p-6 sm:p-8 space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                        <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-xl flex items-center justify-center text-white shrink-0" style={{ backgroundColor: primaryColor }}>
+                                <Ticket className="h-5 w-5" />
+                            </div>
+                            <div>
+                                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Register for {data.name}</h2>
+                                <p className="text-sm text-slate-500">Free registration · Instant QR ticket</p>
+                            </div>
                         </div>
                         {data.seatsRemaining != null && data.registrationState === "OPEN" && (
-                            <span className="text-xs font-medium bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full">
-                                {data.seatsRemaining} total seats left
-                            </span>
+                            <Badge variant="primary">{data.seatsRemaining} total seats left</Badge>
                         )}
                     </div>
 
                     {stateMsg ? (
-                        <div className="rounded-xl bg-amber-50 border border-amber-200 p-4">
-                            <p className="font-semibold text-amber-900">{stateMsg.title}</p>
-                            <p className="text-sm text-amber-800 mt-1">{stateMsg.body}</p>
-                        </div>
+                        <Alert variant="warning">
+                            <p className="font-semibold">{stateMsg.title}</p>
+                            <p className="mt-0.5">{stateMsg.body}</p>
+                        </Alert>
                     ) : (
                         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-                            {submitError && (
-                                <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{submitError}</div>
-                            )}
+                            {submitError && <Alert variant="error">{submitError}</Alert>}
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-800 mb-2">Select ticket *</label>
+                                <label className="block text-sm font-semibold text-slate-800 mb-2">Select ticket *</label>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     {data.tickets?.map((t) => {
                                         const soldOut = t.remaining <= 0;
@@ -209,16 +216,16 @@ export default function PublicEventPage() {
                                         return (
                                             <label
                                                 key={t.id}
-                                                className={`rounded-xl border p-3.5 flex items-center justify-between gap-2 transition ${
+                                                className={`rounded-xl border p-4 flex items-center justify-between gap-2 transition ${
                                                     soldOut
-                                                        ? "bg-gray-50 border-gray-200 opacity-50 cursor-not-allowed"
+                                                        ? "bg-slate-50 border-slate-200 opacity-50 cursor-not-allowed"
                                                         : selected
                                                         ? "border-2 bg-indigo-50/40 cursor-pointer"
-                                                        : "border-gray-200 hover:border-gray-300 cursor-pointer"
+                                                        : "border-slate-200 hover:border-slate-300 cursor-pointer"
                                                 }`}
                                                 style={selected && !soldOut ? { borderColor: primaryColor } : undefined}
                                             >
-                                                <div className="flex items-center gap-2.5">
+                                                <div className="flex items-center gap-3">
                                                     <input
                                                         type="radio"
                                                         name="ticketCategoryId"
@@ -227,13 +234,13 @@ export default function PublicEventPage() {
                                                         onChange={() => setTicketCategoryId(String(t.id))}
                                                     />
                                                     <div>
-                                                        <p className="font-medium text-sm text-gray-900">{t.name}</p>
-                                                        <p className="text-xs text-gray-500">Free</p>
+                                                        <p className="font-semibold text-sm text-slate-900">{t.name}</p>
+                                                        <p className="text-xs text-slate-500">Free</p>
                                                     </div>
                                                 </div>
-                                                <span className={`text-xs font-medium ${soldOut ? "text-red-600" : "text-green-700"}`}>
+                                                <Badge variant={soldOut ? "danger" : "success"}>
                                                     {soldOut ? "Sold out" : `${t.remaining} left`}
-                                                </span>
+                                                </Badge>
                                             </label>
                                         );
                                     })}
@@ -243,8 +250,9 @@ export default function PublicEventPage() {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                                    <label htmlFor="pub-name" className="block text-sm font-medium text-slate-700 mb-1">Full Name *</label>
                                     <input
+                                        id="pub-name"
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
                                         placeholder="Jane Doe"
@@ -253,8 +261,9 @@ export default function PublicEventPage() {
                                     {fieldErr("name")}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+                                    <label htmlFor="pub-email" className="block text-sm font-medium text-slate-700 mb-1">Email *</label>
                                     <input
+                                        id="pub-email"
                                         type="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
@@ -270,7 +279,7 @@ export default function PublicEventPage() {
                                 const val = answers[f.id] ?? "";
                                 return (
                                     <div key={f.id}>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">
                                             {f.label} {f.required ? "*" : ""}
                                         </label>
 
@@ -295,7 +304,7 @@ export default function PublicEventPage() {
                                         ) : f.type === "RADIO" ? (
                                             <div className="flex flex-wrap gap-4 pt-1">
                                                 {f.options?.map((o) => (
-                                                    <label key={o} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                                    <label key={o} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                                                         <input
                                                             type="radio"
                                                             name={`field_${f.id}`}
@@ -311,7 +320,7 @@ export default function PublicEventPage() {
                                                 {f.options?.map((o) => {
                                                     const checked = Array.isArray(val) && val.includes(o);
                                                     return (
-                                                        <label key={o} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                                        <label key={o} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                                                             <input
                                                                 type="checkbox"
                                                                 checked={checked}
@@ -347,14 +356,14 @@ export default function PublicEventPage() {
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="w-full sm:w-auto rounded-xl text-white px-6 py-3 text-sm font-semibold shadow-sm hover:opacity-90 disabled:opacity-60"
+                                className="w-full sm:w-auto rounded-xl text-white px-7 py-3 text-sm font-semibold shadow-sm hover:opacity-90 disabled:opacity-60 cursor-pointer"
                                 style={{ backgroundColor: primaryColor }}
                             >
                                 {submitting ? "Submitting registration..." : "Complete registration"}
                             </button>
                         </form>
                     )}
-                </section>
+                </Card>
             }
         />
     );

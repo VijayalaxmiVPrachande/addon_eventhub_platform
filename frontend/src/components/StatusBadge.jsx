@@ -1,17 +1,16 @@
-const styles = {
-    DRAFT: "bg-gray-100 text-gray-700",
-    PUBLISHED: "bg-green-100 text-green-700",
-    UNPUBLISHED: "bg-yellow-100 text-yellow-800",
-    CANCELLED: "bg-red-100 text-red-700",
+import Badge from "./ui/Badge";
+
+const STATUS_MAP = {
+    DRAFT: { variant: "neutral", label: "Draft" },
+    PUBLISHED: { variant: "success", label: "Published" },
+    UNPUBLISHED: { variant: "warning", label: "Unpublished" },
+    CANCELLED: { variant: "danger", label: "Cancelled" },
 };
 
 export default function StatusBadge({ status, takenDown }) {
     if (takenDown) {
-        return <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-700">TAKEN DOWN</span>;
+        return <Badge variant="danger">Taken down</Badge>;
     }
-    return (
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${styles[status] || styles.DRAFT}`}>
-            {status}
-        </span>
-    );
+    const cfg = STATUS_MAP[status] || STATUS_MAP.DRAFT;
+    return <Badge variant={cfg.variant}>{cfg.label}</Badge>;
 }

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import api from "../api/axios";
 import PublicEventRenderer from "../components/PublicEventRenderer";
+import { Alert, Card, Skeleton } from "../components/ui";
 
 export default function EventPreview() {
     const { id } = useParams();
@@ -16,13 +18,21 @@ export default function EventPreview() {
             .finally(() => setLoading(false));
     }, [id]);
 
-    if (loading) return <div className="p-8 text-center text-gray-500">Loading preview...</div>;
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-slate-50 max-w-5xl mx-auto px-4 py-12 space-y-6">
+                <Skeleton className="h-64 w-full rounded-3xl" />
+                <Skeleton className="h-48 w-full rounded-2xl" />
+            </div>
+        );
+    }
+
     if (error) {
         return (
             <div className="max-w-lg mx-auto p-8 space-y-4">
-                <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>
-                <Link to={`/events/${id}?tab=landing`} className="text-sm text-indigo-600 hover:underline">
-                    ← Back to builder
+                <Alert variant="error">{error}</Alert>
+                <Link to={`/events/${id}?tab=landing`} className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline">
+                    <ArrowLeft className="h-4 w-4" /> Back to builder
                 </Link>
             </div>
         );
@@ -33,13 +43,13 @@ export default function EventPreview() {
             data={data}
             isPreview
             registrationSlot={
-                <div className="bg-white rounded-2xl border border-gray-200 p-6 text-center space-y-2">
-                    <h2 className="text-xl font-bold text-gray-900">Registration form</h2>
-                    <p className="text-sm text-gray-500">
+                <Card className="p-8 text-center space-y-2">
+                    <h2 className="text-xl font-bold text-slate-900">Registration form</h2>
+                    <p className="text-sm text-slate-500">
                         Visitors will see your ticket categories ({data.tickets?.length || 0}) and{" "}
                         {data.formFields?.length || 0} custom fields here when the event is published.
                     </p>
-                </div>
+                </Card>
             }
         />
     );

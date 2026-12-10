@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Check, ImagePlus } from "lucide-react";
 import api from "../api/axios";
+import { Alert, Button, Card, Skeleton } from "../components/ui";
 import { imageUrl } from "../utils/format";
 
 const CATEGORIES = ["Technology", "Business", "Education", "Cultural", "Sports", "Workshop", "Other"];
@@ -134,51 +136,75 @@ export default function EventForm({ embeddedId, onSaved } = {}) {
         }
     };
 
-    if (loading) return <p className="text-gray-500">Loading event...</p>;
+    if (loading) {
+        return (
+            <div className="max-w-2xl mx-auto space-y-4">
+                <Skeleton className="h-8 w-44" />
+                <Skeleton className="h-72 rounded-2xl" />
+            </div>
+        );
+    }
 
     const inputClass = (f) =>
-        `w-full rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 ${errors[f] ? "border-red-500" : "border-gray-300"
+        `w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+            errors[f] ? "border-red-500" : "border-slate-300"
         }`;
     const err = (f) => errors[f] && <p className="text-xs text-red-600 mt-1">{errors[f]}</p>;
 
     return (
         <div className={embeddedId ? "max-w-2xl space-y-6" : "max-w-2xl mx-auto space-y-6"}>
             {!embeddedId && (
-                <h1 className="text-2xl font-bold text-gray-900">{id ? "Edit event" : "Create event"}</h1>
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+                        {id ? "Edit event" : "Create event"}
+                    </h1>
+                    <p className="text-sm text-slate-500 mt-1">Fill in the core details below to set up your event workspace.</p>
+                </div>
             )}
 
-            <ol className="flex items-center gap-2">
-                {STEPS.map((label, i) => (
-                    <li key={label} className="flex-1">
-                        <div className={`h-1.5 rounded-full ${i <= step ? "bg-indigo-600" : "bg-gray-200"}`} />
-                        <p className={`text-xs mt-1 ${i === step ? "text-indigo-700 font-medium" : "text-gray-500"}`}>
-                            {i + 1}. {label}
-                        </p>
-                    </li>
-                ))}
+            <ol className="grid grid-cols-4 gap-2">
+                {STEPS.map((label, i) => {
+                    const done = i < step;
+                    const current = i === step;
+                    return (
+                        <li key={label}>
+                            <button
+                                type="button"
+                                onClick={() => i < step && setStep(i)}
+                                className="w-full text-left group"
+                            >
+                                <div className={`h-1.5 rounded-full transition-colors ${done || current ? "bg-indigo-600" : "bg-slate-200"}`} />
+                                <p className={`text-xs mt-1.5 inline-flex items-center gap-1 ${
+                                    current ? "text-indigo-700 font-semibold" : done ? "text-slate-700 font-medium" : "text-slate-400"
+                                }`}>
+                                    {done && <Check className="h-3 w-3 text-indigo-600" />}
+                                    <span>{i + 1}. {label}</span>
+                                </p>
+                            </button>
+                        </li>
+                    );
+                })}
             </ol>
 
-            <div className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
-                {message && <div className="rounded-lg bg-red-50 text-red-700 text-sm px-3 py-2">{message}</div>}
+            <Card className="space-y-5">
+                {message && <Alert variant="error">{message}</Alert>}
 
                 {step === 0 && (
                     <>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Event name *</label>
-                            <input name="name" value={form.name} onChange={handleChange} className={inputClass("name")} />
+                            <label htmlFor="ev-name" className="block text-sm font-medium text-slate-700 mb-1">Event name *</label>
+                            <input id="ev-name" name="name" value={form.name} onChange={handleChange} placeholder="TechFest 2027" className={inputClass("name")} />
                             {err("name")}
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Category *</label>
-                            <select name="category" value={form.category} onChange={handleChange} className={inputClass("category")}>
+                            <label htmlFor="ev-cat" className="block text-sm font-medium text-slate-700 mb-1">Category *</label>
+                            <select id="ev-cat" name="category" value={form.category} onChange={handleChange} className={inputClass("category")}>
                                 {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
                             </select>
-                            {err("category")}
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Description *</label>
-                            <textarea name="description" rows={5} value={form.description} onChange={handleChange}
-                                className={inputClass("description")} />
+                            <label htmlFor="ev-desc" className="block text-sm font-medium text-slate-700 mb-1">Description *</label>
+                            <textarea id="ev-desc" name="description" rows={4} value={form.description} onChange={handleChange} placeholder="What is this event about?" className={inputClass("description")} />
                             {err("description")}
                         </div>
                     </>
@@ -187,41 +213,34 @@ export default function EventForm({ embeddedId, onSaved } = {}) {
                 {step === 1 && (
                     <>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Event date *</label>
-                            <input type="date" name="eventDate" value={form.eventDate} onChange={handleChange}
-                                className={inputClass("eventDate")} />
+                            <label htmlFor="ev-date" className="block text-sm font-medium text-slate-700 mb-1">Event date *</label>
+                            <input id="ev-date" type="date" name="eventDate" value={form.eventDate} onChange={handleChange} className={inputClass("eventDate")} />
                             {err("eventDate")}
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">Start time *</label>
-                                <input type="time" name="startTime" value={form.startTime} onChange={handleChange}
-                                    className={inputClass("startTime")} />
+                                <label htmlFor="ev-start" className="block text-sm font-medium text-slate-700 mb-1">Start time *</label>
+                                <input id="ev-start" type="time" name="startTime" value={form.startTime} onChange={handleChange} className={inputClass("startTime")} />
                                 {err("startTime")}
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">End time *</label>
-                                <input type="time" name="endTime" value={form.endTime} onChange={handleChange}
-                                    className={inputClass("endTime")} />
+                                <label htmlFor="ev-end" className="block text-sm font-medium text-slate-700 mb-1">End time *</label>
+                                <input id="ev-end" type="time" name="endTime" value={form.endTime} onChange={handleChange} className={inputClass("endTime")} />
                                 {err("endTime")}
                             </div>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Mode *</label>
-                            <div className="flex gap-6 text-sm">
-                                {["OFFLINE", "ONLINE"].map((m) => (
-                                    <label key={m} className="flex items-center gap-2">
-                                        <input type="radio" name="mode" value={m} checked={form.mode === m} onChange={handleChange} />
-                                        {m === "OFFLINE" ? "Offline (in person)" : "Online"}
-                                    </label>
-                                ))}
-                            </div>
+                            <label htmlFor="ev-mode" className="block text-sm font-medium text-slate-700 mb-1">Mode *</label>
+                            <select id="ev-mode" name="mode" value={form.mode} onChange={handleChange} className={inputClass("mode")}>
+                                <option value="OFFLINE">Offline (In-person)</option>
+                                <option value="ONLINE">Online</option>
+                            </select>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">
-                                {form.mode === "ONLINE" ? "Meeting link *" : "Venue / location *"}
+                            <label htmlFor="ev-venue" className="block text-sm font-medium text-slate-700 mb-1">
+                                {form.mode === "ONLINE" ? "Meeting link *" : "Venue / Location *"}
                             </label>
-                            <input name="venue" value={form.venue} onChange={handleChange} className={inputClass("venue")} />
+                            <input id="ev-venue" name="venue" value={form.venue} onChange={handleChange} placeholder={form.mode === "ONLINE" ? "https://meet.google.com/..." : "Main Auditorium"} className={inputClass("venue")} />
                             {err("venue")}
                         </div>
                     </>
@@ -230,69 +249,86 @@ export default function EventForm({ embeddedId, onSaved } = {}) {
                 {step === 2 && (
                     <>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Organizer name *</label>
-                            <input name="organizerName" value={form.organizerName} onChange={handleChange}
-                                className={inputClass("organizerName")} />
+                            <label htmlFor="ev-org" className="block text-sm font-medium text-slate-700 mb-1">Organizer name *</label>
+                            <input id="ev-org" name="organizerName" value={form.organizerName} onChange={handleChange} className={inputClass("organizerName")} />
                             {err("organizerName")}
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Contact email *</label>
-                            <input type="email" name="contactEmail" value={form.contactEmail} onChange={handleChange}
-                                className={inputClass("contactEmail")} />
+                            <label htmlFor="ev-email" className="block text-sm font-medium text-slate-700 mb-1">Contact email *</label>
+                            <input id="ev-email" type="email" name="contactEmail" value={form.contactEmail} onChange={handleChange} className={inputClass("contactEmail")} />
                             {err("contactEmail")}
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Contact phone *</label>
-                            <input name="contactPhone" value={form.contactPhone} onChange={handleChange}
-                                className={inputClass("contactPhone")} />
+                            <label htmlFor="ev-phone" className="block text-sm font-medium text-slate-700 mb-1">Contact phone *</label>
+                            <input id="ev-phone" name="contactPhone" value={form.contactPhone} onChange={handleChange} className={inputClass("contactPhone")} />
                             {err("contactPhone")}
                         </div>
                     </>
                 )}
 
                 {step === 3 && (
-                    <>
+                    <div className="space-y-5">
                         <div>
-                            <label className="block text-sm font-medium mb-1">Event banner (optional)</label>
-                            <input type="file" accept="image/*" className="block w-full text-sm"
-                                onChange={(e) => pickImage(e.target.files[0], setBanner, "banner")} />
+                            <label className="block text-sm font-medium text-slate-700 mb-1.5">Event banner (optional)</label>
+                            <label className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4 cursor-pointer hover:border-indigo-400 transition-colors">
+                                {(banner || existing.banner) ? (
+                                    <img
+                                        src={banner ? URL.createObjectURL(banner) : imageUrl(existing.banner)}
+                                        alt="Banner preview"
+                                        className="h-36 w-full rounded-lg object-cover"
+                                    />
+                                ) : (
+                                    <div className="py-4 text-center space-y-1 text-slate-500">
+                                        <ImagePlus className="h-6 w-6 mx-auto text-slate-400" />
+                                        <p className="text-xs font-medium">Click to upload banner (PNG, JPG, WEBP, GIF · max 5MB)</p>
+                                    </div>
+                                )}
+                                <input type="file" accept="image/*" className="hidden" onChange={(e) => pickImage(e.target.files[0], setBanner, "banner")} />
+                            </label>
                             {err("banner")}
-                            {(banner || existing.banner) && (
-                                <img src={banner ? URL.createObjectURL(banner) : imageUrl(existing.banner)}
-                                    alt="Banner preview" className="mt-2 h-32 w-full rounded-lg object-cover border" />
-                            )}
                         </div>
+
                         <div>
-                            <label className="block text-sm font-medium mb-1">Event logo (optional)</label>
-                            <input type="file" accept="image/*" className="block w-full text-sm"
-                                onChange={(e) => pickImage(e.target.files[0], setLogo, "logo")} />
+                            <label className="block text-sm font-medium text-slate-700 mb-1.5">Event logo (optional)</label>
+                            <div className="flex items-center gap-4">
+                                {(logo || existing.logo) ? (
+                                    <img
+                                        src={logo ? URL.createObjectURL(logo) : imageUrl(existing.logo)}
+                                        alt="Logo preview"
+                                        className="h-16 w-16 rounded-xl object-cover border border-slate-200"
+                                    />
+                                ) : (
+                                    <div className="h-16 w-16 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400">
+                                        <ImagePlus className="h-5 w-5" />
+                                    </div>
+                                )}
+                                <label className="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                                    Choose logo
+                                    <input type="file" accept="image/*" className="hidden" onChange={(e) => pickImage(e.target.files[0], setLogo, "logo")} />
+                                </label>
+                            </div>
                             {err("logo")}
-                            {(logo || existing.logo) && (
-                                <img src={logo ? URL.createObjectURL(logo) : imageUrl(existing.logo)}
-                                    alt="Logo preview" className="mt-2 h-20 w-20 rounded-lg object-cover border" />
-                            )}
                         </div>
-                    </>
+                    </div>
                 )}
 
-                <div className="flex items-center justify-between pt-2">
-                    <button type="button" onClick={() => (step === 0 ? navigate("/events") : setStep(step - 1))}
-                        className="text-sm text-gray-600 hover:text-gray-900">
+                <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => (step === 0 ? navigate("/events") : setStep(step - 1))}
+                    >
                         {step === 0 ? "Cancel" : "Back"}
-                    </button>
+                    </Button>
                     {step < STEPS.length - 1 ? (
-                        <button type="button" onClick={next}
-                            className="rounded-lg bg-indigo-600 text-white px-5 py-2 text-sm font-medium hover:bg-indigo-700">
-                            Next
-                        </button>
+                        <Button type="button" onClick={next}>Next</Button>
                     ) : (
-                        <button type="button" onClick={handleSave} disabled={saving}
-                            className="rounded-lg bg-indigo-600 text-white px-5 py-2 text-sm font-medium hover:bg-indigo-700 disabled:opacity-60">
+                        <Button type="button" onClick={handleSave} loading={saving}>
                             {saving ? "Saving..." : "Save event"}
-                        </button>
+                        </Button>
                     )}
                 </div>
-            </div>
+            </Card>
         </div>
     );
 }

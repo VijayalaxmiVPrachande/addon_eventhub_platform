@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Building2, Calendar, Search, Users } from "lucide-react";
 import api from "../api/axios";
 import StatusBadge from "../components/StatusBadge";
+import { Alert, Badge, Button, Card, PageHeader, Skeleton, TableSkeleton } from "../components/ui";
 import { formatDate } from "../utils/format";
 
 export default function AdminDashboard() {
@@ -87,49 +89,79 @@ export default function AdminDashboard() {
         }
     };
 
-    if (loading && !stats) return <p className="text-gray-500">Loading admin panel...</p>;
+    if (loading && !stats) {
+        return (
+            <div className="space-y-6">
+                <Skeleton className="h-9 w-56" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <Skeleton className="h-24 rounded-2xl" />
+                    <Skeleton className="h-24 rounded-2xl" />
+                    <Skeleton className="h-24 rounded-2xl" />
+                </div>
+                <TableSkeleton rows={5} />
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-8">
-            <div>
-                <h1 className="text-2xl font-bold text-gray-900">Platform Admin</h1>
-                <p className="text-sm text-gray-500">Manage organizations, events, and platform moderation.</p>
-            </div>
+            <PageHeader
+                title="Platform Admin"
+                subtitle="Manage organizations, events, and platform moderation."
+            />
 
-            {error && <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>}
-            {notice && <div className="rounded-lg bg-green-50 text-green-700 px-4 py-3 text-sm">{notice}</div>}
+            {error && <Alert variant="error">{error}</Alert>}
+            {notice && <Alert variant="success">{notice}</Alert>}
 
             {stats && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="bg-white rounded-2xl shadow-sm p-5">
-                        <p className="text-sm text-gray-500">Total organizations</p>
-                        <p className="text-3xl font-bold text-gray-900 mt-1">{stats.totalOrganizations}</p>
-                    </div>
-                    <div className="bg-white rounded-2xl shadow-sm p-5">
-                        <p className="text-sm text-gray-500">Total events</p>
-                        <p className="text-3xl font-bold text-gray-900 mt-1">{stats.totalEvents}</p>
-                    </div>
-                    <div className="bg-white rounded-2xl shadow-sm p-5">
-                        <p className="text-sm text-gray-500">Total registrations</p>
-                        <p className="text-3xl font-bold text-indigo-600 mt-1">{stats.totalRegistrations}</p>
-                    </div>
+                    <Card className="flex items-center justify-between gap-4">
+                        <div>
+                            <p className="text-sm font-medium text-slate-500">Total organizations</p>
+                            <p className="text-3xl font-bold text-slate-900 mt-1">{stats.totalOrganizations}</p>
+                        </div>
+                        <div className="h-11 w-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <Building2 className="h-5 w-5" />
+                        </div>
+                    </Card>
+                    <Card className="flex items-center justify-between gap-4">
+                        <div>
+                            <p className="text-sm font-medium text-slate-500">Total events</p>
+                            <p className="text-3xl font-bold text-slate-900 mt-1">{stats.totalEvents}</p>
+                        </div>
+                        <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <Calendar className="h-5 w-5" />
+                        </div>
+                    </Card>
+                    <Card className="flex items-center justify-between gap-4">
+                        <div>
+                            <p className="text-sm font-medium text-slate-500">Total registrations</p>
+                            <p className="text-3xl font-bold text-indigo-600 mt-1">{stats.totalRegistrations}</p>
+                        </div>
+                        <div className="h-11 w-11 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center">
+                            <Users className="h-5 w-5" />
+                        </div>
+                    </Card>
                 </div>
             )}
 
-            <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
+            <Card className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-lg font-semibold text-gray-900">Organizations</h2>
+                    <h2 className="text-lg font-semibold text-slate-900">Organizations</h2>
                     <div className="flex flex-wrap gap-2">
-                        <input
-                            placeholder="Search name or email..."
-                            value={orgSearch}
-                            onChange={(e) => setOrgSearch(e.target.value)}
-                            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
-                        />
+                        <div className="relative">
+                            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                                placeholder="Search name or email..."
+                                value={orgSearch}
+                                onChange={(e) => setOrgSearch(e.target.value)}
+                                className="rounded-xl border border-slate-300 pl-9 pr-3 py-1.5 text-sm"
+                            />
+                        </div>
                         <select
                             value={orgActive}
                             onChange={(e) => setOrgActive(e.target.value)}
-                            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                            className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm"
                         >
                             <option value="">All statuses</option>
                             <option value="true">Active</option>
@@ -139,46 +171,41 @@ export default function AdminDashboard() {
                 </div>
 
                 {orgs.length === 0 ? (
-                    <p className="text-sm text-gray-500">No organizations found.</p>
+                    <p className="text-sm text-slate-500 py-4">No organizations found.</p>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left">
-                            <thead className="text-gray-500 border-b">
+                            <thead className="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
                                 <tr>
-                                    <th className="py-2 pr-4">Name</th>
-                                    <th className="py-2 pr-4">Email</th>
-                                    <th className="py-2 pr-4">Phone</th>
-                                    <th className="py-2 pr-4">Events</th>
-                                    <th className="py-2 pr-4">Status</th>
-                                    <th className="py-2 text-right">Action</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Name</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Email</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Phone</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Events</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Status</th>
+                                    <th className="py-2.5 text-right font-semibold">Action</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y">
+                            <tbody className="divide-y divide-slate-100">
                                 {orgs.map((o) => (
-                                    <tr key={o.id}>
-                                        <td className="py-3 pr-4 font-medium text-gray-900">{o.name}</td>
-                                        <td className="py-3 pr-4 text-gray-600">{o.email}</td>
-                                        <td className="py-3 pr-4 text-gray-600">{o.phone}</td>
-                                        <td className="py-3 pr-4 text-gray-600">{o.eventCount}</td>
+                                    <tr key={o.id} className="hover:bg-slate-50/70">
+                                        <td className="py-3 pr-4 font-medium text-slate-900">{o.name}</td>
+                                        <td className="py-3 pr-4 text-slate-600">{o.email}</td>
+                                        <td className="py-3 pr-4 text-slate-600">{o.phone}</td>
+                                        <td className="py-3 pr-4 text-slate-600">{o.eventCount}</td>
                                         <td className="py-3 pr-4">
-                                            <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
-                                                o.active ? "bg-green-100 text-green-800" : "bg-red-100 text-red-700"
-                                            }`}>
+                                            <Badge variant={o.active ? "success" : "danger"}>
                                                 {o.active ? "Active" : "Deactivated"}
-                                            </span>
+                                            </Badge>
                                         </td>
                                         <td className="py-3 text-right">
-                                            <button
+                                            <Button
                                                 type="button"
+                                                size="sm"
+                                                variant={o.active ? "dangerOutline" : "secondary"}
                                                 onClick={() => toggleOrgActive(o)}
-                                                className={`text-xs font-medium px-3 py-1 rounded-lg border ${
-                                                    o.active
-                                                        ? "border-red-200 text-red-600 hover:bg-red-50"
-                                                        : "border-green-200 text-green-700 hover:bg-green-50"
-                                                }`}
                                             >
                                                 {o.active ? "Deactivate" : "Activate"}
-                                            </button>
+                                            </Button>
                                         </td>
                                     </tr>
                                 ))}
@@ -186,15 +213,15 @@ export default function AdminDashboard() {
                         </table>
                     </div>
                 )}
-            </section>
+            </Card>
 
-            <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
+            <Card className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-lg font-semibold text-gray-900">All Events</h2>
+                    <h2 className="text-lg font-semibold text-slate-900">All Events</h2>
                     <select
                         value={eventStatus}
                         onChange={(e) => setEventStatus(e.target.value)}
-                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                        className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm"
                     >
                         <option value="">All statuses</option>
                         <option value="DRAFT">Draft</option>
@@ -205,52 +232,49 @@ export default function AdminDashboard() {
                 </div>
 
                 {events.length === 0 ? (
-                    <p className="text-sm text-gray-500">No events found.</p>
+                    <p className="text-sm text-slate-500 py-4">No events found.</p>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left">
-                            <thead className="text-gray-500 border-b">
+                            <thead className="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
                                 <tr>
-                                    <th className="py-2 pr-4">Event</th>
-                                    <th className="py-2 pr-4">Organization</th>
-                                    <th className="py-2 pr-4">Date</th>
-                                    <th className="py-2 pr-4">Registrations</th>
-                                    <th className="py-2 pr-4">Status</th>
-                                    <th className="py-2 text-right">Moderation</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Event</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Organization</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Date</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Registrations</th>
+                                    <th className="py-2.5 pr-4 font-semibold">Status</th>
+                                    <th className="py-2.5 text-right font-semibold">Moderation</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y">
+                            <tbody className="divide-y divide-slate-100">
                                 {events.map((ev) => (
-                                    <tr key={ev.id}>
+                                    <tr key={ev.id} className="hover:bg-slate-50/70">
                                         <td className="py-3 pr-4">
-                                            <p className="font-medium text-gray-900">{ev.name}</p>
+                                            <p className="font-medium text-slate-900">{ev.name}</p>
                                             {ev.takenDown && ev.takedownReason && (
                                                 <p className="text-xs text-red-600 mt-0.5">Reason: {ev.takedownReason}</p>
                                             )}
                                         </td>
-                                        <td className="py-3 pr-4 text-gray-600">{ev.organizationName}</td>
-                                        <td className="py-3 pr-4 text-gray-600">{formatDate(ev.eventDate)}</td>
-                                        <td className="py-3 pr-4 text-gray-600">{ev.registrationCount}</td>
+                                        <td className="py-3 pr-4 text-slate-600">{ev.organizationName}</td>
+                                        <td className="py-3 pr-4 text-slate-600">{formatDate(ev.eventDate)}</td>
+                                        <td className="py-3 pr-4 text-slate-600">{ev.registrationCount}</td>
                                         <td className="py-3 pr-4">
                                             <StatusBadge status={ev.status} takenDown={ev.takenDown} />
                                         </td>
                                         <td className="py-3 text-right">
                                             {ev.takenDown ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => restoreEvent(ev)}
-                                                    className="text-xs font-medium px-3 py-1 rounded-lg border border-green-200 text-green-700 hover:bg-green-50"
-                                                >
+                                                <Button type="button" size="sm" variant="secondary" onClick={() => restoreEvent(ev)}>
                                                     Restore
-                                                </button>
+                                                </Button>
                                             ) : (
-                                                <button
+                                                <Button
                                                     type="button"
+                                                    size="sm"
+                                                    variant="dangerOutline"
                                                     onClick={() => { setTakedownTarget(ev); setTakedownReason(""); }}
-                                                    className="text-xs font-medium px-3 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
                                                 >
                                                     Take down
-                                                </button>
+                                                </Button>
                                             )}
                                         </td>
                                     </tr>
@@ -259,18 +283,18 @@ export default function AdminDashboard() {
                         </table>
                     </div>
                 )}
-            </section>
+            </Card>
 
             {takedownTarget && (
-                <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setTakedownTarget(null)}>
+                <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setTakedownTarget(null)}>
                     <form
                         onSubmit={handleTakedownSubmit}
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4"
+                        className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4"
                     >
-                        <h3 className="text-lg font-bold text-gray-900">Take down event</h3>
-                        <p className="text-sm text-gray-600">
-                            Enter a reason for taking down <span className="font-semibold">{takedownTarget.name}</span>.
+                        <h3 className="text-lg font-bold text-slate-900">Take down event</h3>
+                        <p className="text-sm text-slate-600">
+                            Enter a reason for taking down <span className="font-semibold text-slate-900">{takedownTarget.name}</span>.
                             The organizer will see this reason and the public page will return 404.
                         </p>
                         <textarea
@@ -279,22 +303,15 @@ export default function AdminDashboard() {
                             value={takedownReason}
                             onChange={(e) => setTakedownReason(e.target.value)}
                             placeholder="Policy violation, spam, etc."
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
                         />
                         <div className="flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setTakedownTarget(null)}
-                                className="rounded-lg border px-4 py-2 text-sm text-gray-600"
-                            >
+                            <Button type="button" variant="ghost" onClick={() => setTakedownTarget(null)}>
                                 Cancel
-                            </button>
-                            <button
-                                type="submit"
-                                className="rounded-lg bg-red-600 text-white px-4 py-2 text-sm font-medium hover:bg-red-700"
-                            >
+                            </Button>
+                            <Button type="submit" variant="danger">
                                 Confirm takedown
-                            </button>
+                            </Button>
                         </div>
                     </form>
                 </div>

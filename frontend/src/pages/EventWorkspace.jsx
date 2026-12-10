@@ -1,5 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+    ArrowLeft,
+    Calendar,
+    Check,
+    ClipboardList,
+    Copy,
+    ExternalLink,
+    FileText,
+    LayoutDashboard,
+    LayoutTemplate,
+    MapPin,
+    Tag,
+    Ticket,
+    Trash2,
+    UserCheck,
+    Users,
+    Video,
+} from "lucide-react";
 import api from "../api/axios";
 import StatusBadge from "../components/StatusBadge";
 import EventForm from "./EventForm";
@@ -7,15 +25,16 @@ import TicketsTab from "../components/workspace/TicketsTab";
 import FormBuilderTab from "../components/workspace/FormBuilderTab";
 import LandingPageTab from "../components/workspace/LandingPageTab";
 import ParticipantsTab from "../components/workspace/ParticipantsTab";
+import { Alert, Button, Card, Skeleton } from "../components/ui";
 import { formatDate, formatTime } from "../utils/format";
 
 const TABS = [
-    { id: "overview", label: "Overview" },
-    { id: "details", label: "Details" },
-    { id: "tickets", label: "Tickets & limits" },
-    { id: "form", label: "Registration form" },
-    { id: "landing", label: "Landing page" },
-    { id: "participants", label: "Participants" },
+    { id: "overview", label: "Overview", Icon: LayoutDashboard },
+    { id: "details", label: "Details", Icon: FileText },
+    { id: "tickets", label: "Tickets & limits", Icon: Ticket },
+    { id: "form", label: "Registration form", Icon: ClipboardList },
+    { id: "landing", label: "Landing page", Icon: LayoutTemplate },
+    { id: "participants", label: "Participants", Icon: Users },
 ];
 
 export default function EventWorkspace() {
@@ -95,12 +114,24 @@ export default function EventWorkspace() {
         }
     };
 
-    if (loading && !event) return <p className="text-gray-500">Loading event workspace...</p>;
+    if (loading && !event) {
+        return (
+            <div className="space-y-4">
+                <Skeleton className="h-6 w-32" />
+                <Skeleton className="h-10 w-80" />
+                <Skeleton className="h-12 w-full rounded-xl" />
+                <Skeleton className="h-48 w-full rounded-2xl" />
+            </div>
+        );
+    }
+
     if (error && !event) {
         return (
             <div className="space-y-4">
-                <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>
-                <Link to="/events" className="text-sm text-indigo-600 hover:underline">← Back to events</Link>
+                <Alert variant="error">{error}</Alert>
+                <Link to="/events" className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline">
+                    <ArrowLeft className="h-4 w-4" /> Back to events
+                </Link>
             </div>
         );
     }
@@ -110,30 +141,38 @@ export default function EventWorkspace() {
     return (
         <div className="space-y-6">
             <div className="space-y-3">
-                <Link to="/events" className="inline-block text-sm text-gray-500 hover:text-gray-900">
-                    ← Back to events
+                <Link to="/events" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-indigo-600">
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Back to events
                 </Link>
 
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-3">
-                            <h1 className="text-2xl font-bold text-gray-900">{event.name}</h1>
+                            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{event.name}</h1>
                             <StatusBadge status={event.status} takenDown={event.takenDown} />
                         </div>
-                        <p className="text-sm text-gray-500">
-                            {formatDate(event.eventDate)} · {formatTime(event.startTime)} – {formatTime(event.endTime)} ·{" "}
-                            {event.mode === "ONLINE" ? "Online" : event.venue}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-500">
+                            <span className="inline-flex items-center gap-1.5">
+                                <Calendar className="h-4 w-4 text-slate-400" />
+                                {formatDate(event.eventDate)} · {formatTime(event.startTime)} – {formatTime(event.endTime)}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                {event.mode === "ONLINE" ? <Video className="h-4 w-4 text-slate-400" /> : <MapPin className="h-4 w-4 text-slate-400" />}
+                                {event.mode === "ONLINE" ? "Online" : event.venue}
+                            </span>
+                        </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-600">
-                            <span className="truncate max-w-[200px] sm:max-w-xs">{publicPath}</span>
+                        <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 shadow-2xs">
+                            <span className="truncate max-w-[180px] sm:max-w-xs font-mono">{publicPath}</span>
                             <button
                                 type="button"
                                 onClick={copyPublicLink}
-                                className="ml-2 font-medium text-indigo-600 hover:underline shrink-0"
+                                className="ml-2.5 inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-700 shrink-0 cursor-pointer"
                             >
+                                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                                 {copied ? "Copied!" : "Copy"}
                             </button>
                         </div>
@@ -142,9 +181,10 @@ export default function EventWorkspace() {
                                 to={publicPath}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
                             >
-                                Open public page ↗
+                                Open public page
+                                <ExternalLink className="h-3.5 w-3.5" />
                             </Link>
                         )}
                     </div>
@@ -152,186 +192,190 @@ export default function EventWorkspace() {
             </div>
 
             {event.takenDown && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                <Alert variant="error">
                     <span className="font-semibold">This event was taken down by an administrator.</span>{" "}
                     {event.takedownReason && <>Reason: {event.takedownReason}</>}
-                </div>
+                </Alert>
             )}
 
-            {error && <div className="rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>}
-            {notice && <div className="rounded-lg bg-green-50 text-green-700 px-4 py-3 text-sm">{notice}</div>}
+            {error && <Alert variant="error">{error}</Alert>}
+            {notice && <Alert variant="success">{notice}</Alert>}
 
-            <nav className="flex gap-1 overflow-x-auto border-b border-gray-200">
-                {TABS.map((t) => (
-                    <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setTab(t.id)}
-                        className={`whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-                            activeTab === t.id
-                                ? "border-indigo-600 text-indigo-600"
-                                : "border-transparent text-gray-600 hover:text-gray-900"
-                        }`}
-                    >
-                        {t.label}
-                    </button>
-                ))}
+            <nav className="flex gap-1 overflow-x-auto bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                {TABS.map(({ id: tabId, label, Icon }) => {
+                    const active = activeTab === tabId;
+                    return (
+                        <button
+                            key={tabId}
+                            type="button"
+                            onClick={() => setTab(tabId)}
+                            className={`whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                                active
+                                    ? "bg-indigo-600 text-white shadow-xs"
+                                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                            }`}
+                        >
+                            <Icon className="h-4 w-4" />
+                            {label}
+                        </button>
+                    );
+                })}
             </nav>
 
             {activeTab === "overview" && (
                 <div className="space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="bg-white rounded-2xl shadow-sm p-5">
-                            <p className="text-sm text-gray-500">Total registrations</p>
-                            <p className="text-3xl font-bold text-gray-900 mt-1">{event.registrationCount}</p>
-                        </div>
-                        <div className="bg-white rounded-2xl shadow-sm p-5">
-                            <p className="text-sm text-gray-500">Category</p>
-                            <p className="text-lg font-semibold text-gray-900 mt-1">{event.category}</p>
-                        </div>
-                        <div className="bg-white rounded-2xl shadow-sm p-5">
-                            <p className="text-sm text-gray-500">Organizer</p>
-                            <p className="text-lg font-semibold text-gray-900 mt-1 truncate">{event.organizerName}</p>
-                        </div>
+                        <Card className="flex items-center justify-between gap-4">
+                            <div>
+                                <p className="text-sm font-medium text-slate-500">Total registrations</p>
+                                <p className="text-3xl font-bold text-slate-900 mt-1">{event.registrationCount}</p>
+                            </div>
+                            <div className="h-11 w-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                <Users className="h-5 w-5" />
+                            </div>
+                        </Card>
+                        <Card className="flex items-center justify-between gap-4">
+                            <div>
+                                <p className="text-sm font-medium text-slate-500">Category</p>
+                                <p className="text-lg font-semibold text-slate-900 mt-1">{event.category}</p>
+                            </div>
+                            <div className="h-11 w-11 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center">
+                                <Tag className="h-5 w-5" />
+                            </div>
+                        </Card>
+                        <Card className="flex items-center justify-between gap-4">
+                            <div className="min-w-0">
+                                <p className="text-sm font-medium text-slate-500">Organizer</p>
+                                <p className="text-lg font-semibold text-slate-900 mt-1 truncate">{event.organizerName}</p>
+                            </div>
+                            <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                <UserCheck className="h-5 w-5" />
+                            </div>
+                        </Card>
                     </div>
 
-                    <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
-                        <h2 className="text-lg font-semibold text-gray-900">Quick setup</h2>
+                    <Card className="space-y-4">
+                        <h2 className="text-lg font-semibold text-slate-900">Quick setup</h2>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <button
                                 type="button"
                                 onClick={() => setTab("tickets")}
-                                className="rounded-xl border border-gray-200 p-4 text-left hover:border-indigo-300 hover:bg-indigo-50/40"
+                                className="rounded-xl border border-slate-200 p-4 text-left hover:border-indigo-300 hover:bg-indigo-50/40 transition-colors cursor-pointer"
                             >
-                                <p className="font-medium text-gray-900">1. Tickets & limits</p>
-                                <p className="text-xs text-gray-500 mt-1">Set capacity, dates, and ticket types.</p>
+                                <p className="font-semibold text-slate-900 text-sm">1. Tickets &amp; limits</p>
+                                <p className="text-xs text-slate-500 mt-1">Set capacity, dates, and ticket types.</p>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setTab("form")}
-                                className="rounded-xl border border-gray-200 p-4 text-left hover:border-indigo-300 hover:bg-indigo-50/40"
+                                className="rounded-xl border border-slate-200 p-4 text-left hover:border-indigo-300 hover:bg-indigo-50/40 transition-colors cursor-pointer"
                             >
-                                <p className="font-medium text-gray-900">2. Registration form</p>
-                                <p className="text-xs text-gray-500 mt-1">Choose what participant details to collect.</p>
+                                <p className="font-semibold text-slate-900 text-sm">2. Registration form</p>
+                                <p className="text-xs text-slate-500 mt-1">Choose what participant details to collect.</p>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setTab("landing")}
-                                className="rounded-xl border border-gray-200 p-4 text-left hover:border-indigo-300 hover:bg-indigo-50/40"
+                                className="rounded-xl border border-slate-200 p-4 text-left hover:border-indigo-300 hover:bg-indigo-50/40 transition-colors cursor-pointer"
                             >
-                                <p className="font-medium text-gray-900">3. Landing page</p>
-                                <p className="text-xs text-gray-500 mt-1">Customize sections, theme, and preview.</p>
+                                <p className="font-semibold text-slate-900 text-sm">3. Landing page</p>
+                                <p className="text-xs text-slate-500 mt-1">Customize sections, theme, and preview.</p>
                             </button>
                         </div>
-                    </section>
+                    </Card>
 
-                    <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
-                        <h2 className="text-lg font-semibold text-gray-900">Publishing &amp; registration controls</h2>
+                    <Card className="space-y-4">
+                        <h2 className="text-lg font-semibold text-slate-900">Publishing &amp; registration controls</h2>
                         <div className="flex flex-wrap items-center gap-3">
                             {(event.status === "DRAFT" || event.status === "UNPUBLISHED") && !event.takenDown && (
-                                <button
+                                <Button
                                     type="button"
-                                    disabled={actionLoading}
+                                    loading={actionLoading}
                                     onClick={() => runAction(() => api.post(`/api/events/${id}/publish`), "Event published! Your public page is now live.")}
-                                    className="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700 disabled:opacity-60"
                                 >
                                     Publish event
-                                </button>
+                                </Button>
                             )}
                             {event.status === "PUBLISHED" && (
-                                <button
+                                <Button
                                     type="button"
-                                    disabled={actionLoading}
+                                    variant="secondary"
+                                    loading={actionLoading}
                                     onClick={() => runAction(() => api.post(`/api/events/${id}/unpublish`), "Event unpublished. Public link now returns 404.")}
-                                    className="rounded-lg border border-gray-300 text-gray-700 px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
                                 >
                                     Unpublish
-                                </button>
+                                </Button>
                             )}
                             {event.status !== "CANCELLED" && (
-                                <button
+                                <Button
                                     type="button"
-                                    disabled={actionLoading}
+                                    variant="secondary"
+                                    loading={actionLoading}
                                     onClick={() =>
                                         runAction(
                                             () => api.patch(`/api/events/${id}/registration-closed`, { closed: !event.registrationClosed }),
                                             event.registrationClosed ? "Registrations reopened." : "Registrations closed."
                                         )
                                     }
-                                    className="rounded-lg border border-gray-300 text-gray-700 px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
                                 >
                                     {event.registrationClosed ? "Reopen registrations" : "Close registrations"}
-                                </button>
+                                </Button>
                             )}
                             {event.status !== "CANCELLED" && (
                                 confirmCancel ? (
                                     <div className="flex items-center gap-2 text-sm">
                                         <span className="text-amber-800 font-medium">Cancel this event?</span>
-                                        <button
+                                        <Button
                                             type="button"
-                                            disabled={actionLoading}
+                                            size="sm"
+                                            loading={actionLoading}
                                             onClick={() => runAction(() => api.post(`/api/events/${id}/cancel`), "Event marked as cancelled.")}
-                                            className="rounded-lg bg-amber-600 text-white px-3 py-1.5 font-medium hover:bg-amber-700"
+                                            className="bg-amber-600 hover:bg-amber-700"
                                         >
                                             Yes, cancel
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setConfirmCancel(false)}
-                                            className="rounded-lg border px-3 py-1.5 text-gray-600 hover:bg-gray-50"
-                                        >
+                                        </Button>
+                                        <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmCancel(false)}>
                                             No
-                                        </button>
+                                        </Button>
                                     </div>
                                 ) : (
-                                    <button
+                                    <Button
                                         type="button"
+                                        variant="secondary"
                                         onClick={() => setConfirmCancel(true)}
-                                        className="rounded-lg border border-amber-200 text-amber-700 px-4 py-2 text-sm font-medium hover:bg-amber-50"
+                                        className="border-amber-200 text-amber-700 hover:bg-amber-50"
                                     >
                                         Cancel event
-                                    </button>
+                                    </Button>
                                 )
                             )}
                         </div>
-                    </section>
+                    </Card>
 
-                    <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
-                        <h2 className="text-lg font-semibold text-gray-900">Danger zone</h2>
+                    <Card className="space-y-4 border-red-200/70">
+                        <h2 className="text-lg font-semibold text-slate-900">Danger zone</h2>
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <p className="text-sm text-gray-600">
+                            <p className="text-sm text-slate-600">
                                 Permanently delete this event and all of its tickets, form fields, and registrations.
                             </p>
                             {confirmDelete ? (
                                 <div className="flex items-center gap-2 text-sm">
                                     <span className="text-red-700 font-medium">Confirm delete?</span>
-                                    <button
-                                        type="button"
-                                        disabled={deleting}
-                                        onClick={handleDelete}
-                                        className="rounded-lg bg-red-600 text-white px-3 py-1.5 font-medium hover:bg-red-700 disabled:opacity-60"
-                                    >
+                                    <Button type="button" variant="danger" size="sm" loading={deleting} onClick={handleDelete}>
                                         {deleting ? "Deleting..." : "Yes, delete"}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setConfirmDelete(false)}
-                                        className="rounded-lg border px-3 py-1.5 text-gray-600 hover:bg-gray-50"
-                                    >
+                                    </Button>
+                                    <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
                                         Cancel
-                                    </button>
+                                    </Button>
                                 </div>
                             ) : (
-                                <button
-                                    type="button"
-                                    onClick={() => setConfirmDelete(true)}
-                                    className="rounded-lg border border-red-200 text-red-600 px-4 py-2 text-sm font-medium hover:bg-red-50"
-                                >
+                                <Button type="button" variant="dangerOutline" onClick={() => setConfirmDelete(true)}>
+                                    <Trash2 className="h-4 w-4" />
                                     Delete event
-                                </button>
+                                </Button>
                             )}
                         </div>
-                    </section>
+                    </Card>
                 </div>
             )}
 
