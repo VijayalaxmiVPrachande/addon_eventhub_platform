@@ -1,22 +1,140 @@
 # EventHub — Event Management & Registration Platform
 
-A full-stack web application where organizations sign up, create events, build custom event landing pages and dynamic registration forms, manage free ticket categories and capacities, publish public registration links, and track participants. Includes a platform admin panel for moderation.
+A full-stack web application where organizations sign up, create events, build custom event landing pages and dynamic registration forms, manage free ticket categories and capacities, publish a public registration link, and track participants from a dashboard. A separate platform admin panel is included for moderation.
+
+Built as the take-home assignment for **Addon Shareware Private Limited**.
 
 ---
 
-## 1. Tech Stack & Rationale
+## 🔗 Live Demo
+
+| What | Link |
+| :--- | :--- |
+| **Website (frontend)** | https://addon-eventhub-platform.vercel.app |
+| **Backend API** | https://addon-eventhub-platform.onrender.com |
+| **Backend health check** | https://addon-eventhub-platform.onrender.com/api/public/events (returns a JSON list) |
+
+
+> ⏳ **Please read — free hosting cold start:** the backend runs on Render's free tier, which goes to sleep after inactivity. The **first request after a break can take 2–3 minutes**. Open the *backend health check* link above first and wait until it shows JSON (e.g. `[]`), then use the website. After that it responds normally.
+
+---
+
+## 🔑 Test Credentials
+
+| Role | Where to log in | Email | Password |
+| :--- | :--- | :--- | :--- |
+| **Platform Admin** | `/login` (then open `/admin`) | `<admin@eventplatform.com>` | `<Admin@1234>` |
+| **Organization (demo)** | `/login` | `<teamz@gmail.com>` | `<Teamz@1234>` |
+
+You can also create your own organization at `/register`.
+
+> _Replace the `<...>` placeholders above with the real demo values before submitting. These are demo-only accounts created for this assignment._
+
+---
+
+## 1. Tech Stack & Why
 
 | Layer | Choice | Why |
 | :--- | :--- | :--- |
-| **Backend** | Java 25, Spring Boot 4.2.0 (Web MVC, Security, Data JPA, Validation, Mail) | Mature ecosystem, declarative Bean Validation, Spring Security filter chain + method security (`@PreAuthorize`), and clean transaction management. |
-| **Authentication** | Stateless JWT (`jjwt 0.12.6` with `jjwt-gson`) + BCrypt | Scales cleanly without server-side session state; every request re-checks the organization's `active` flag and `role` from the database so deactivation takes effect immediately. |
-| **Database** | MySQL 8.0.44 | Strongly relational domain (`organizations → events → ticket_categories / form_fields / event_sections / registrations → registration_answers`) with foreign keys, cascade deletes, unique constraints, and `SELECT ... FOR UPDATE` pessimistic row locking to prevent seat overselling. |
-| **Frontend** | React 19 (JavaScript), Vite, Tailwind CSS v4, React Router, Axios | Fast dev/build cycle, responsive utility-first UI, and clean component reuse between the Landing Page Preview and the Public Event Page. |
-| **QR & Charts** | `qrcode` (client-side), hand-rolled SVG chart | Lightweight QR code generation for tickets without extra backend dependencies. |
+| **Backend** | Java 25, Spring Boot 4.2.0 (Web MVC, Security, Data JPA, Validation, Mail) | Mature ecosystem, declarative Bean Validation, Spring Security filter chain with method security (`@PreAuthorize`), clean transaction management. |
+| **Authentication** | Stateless JWT (`jjwt`) + BCrypt password hashing | No server-side sessions to manage. Every request re-checks the organization's `active` flag and `role` in the database, so deactivation takes effect immediately. |
+| **Database** | MySQL 8 (local development) / **TiDB Cloud Starter** (MySQL-compatible, used in production) | The data is strongly relational (`organizations → events → tickets / form fields / sections / registrations → answers`) and needs foreign keys, unique constraints and row locking to prevent overselling seats. |
+| **Frontend** | React 19, Vite, Tailwind CSS v4, React Router, Axios | Fast builds, responsive utility-first styling, and reusable components shared between the landing-page preview and the public event page. |
+| **QR & charts** | `qrcode` (client-side), hand-rolled SVG chart | Lightweight, no extra backend dependencies. |
+| **Hosting** | Vercel (frontend), Render with Docker (backend), TiDB Cloud (database) | All three have free tiers and need no credit card. |
 
 ---
 
-## 2. Database Schema (ER Diagram)
+## 2. How the Website Works (User Flows)
+
+### A. Organizer flow
+
+1. **Sign up** at `/register` — organization name, email, phone, password, description and optional logo.
+2. **Log in** at `/login`. You land on the **Dashboard**.
+3. **Dashboard** (`/dashboard`) — total events, active events, total registrations, upcoming and past events, recent registrations, and a quick **Create event** button.
+4. **Create an event** (`/events/new`) — a step-by-step form: basic details (name, description, category, date, start/end time, online/offline, venue, organizer, contact), then banner and logo uploads.
+5. **Open the event workspace** (`/events/:id`). It has tabs:
+   - **Landing Page** — pick a template (Classic or Modern), set the headline, tagline, highlights, accent color and font; add, remove, hide and reorder sections (About, Schedule, Speakers, Sponsors, Venue, FAQ, Contact); upload section images; open **Preview**.
+   - **Registration Form** — add or remove fields (short text, long text, email, phone, number, dropdown, radio, checkbox, date), mark each required or optional, edit options, reorder, and see a live preview.
+   - **Tickets** — create ticket categories (e.g. General, Student, VIP) with quantities, set a maximum registrations limit for the event, and set the registration start and end dates.
+   - **Participants** — see stats (total, per category, seats left, registrations over time), search by name/email/phone, filter by ticket and date, view a participant's full details, and **export CSV**.
+6. **Publish** the event. This gives a public link such as `/event/techfest-2027`. You can also unpublish, close registrations, cancel or delete the event at any time.
+
+### B. Visitor (participant) flow
+
+1. Open the public link `/event/<slug>` — no login needed.
+2. See the full landing page: banner, about, schedule, speakers, sponsors, venue, FAQs and contact.
+3. Choose a **ticket category** (remaining seats are shown) and fill in the registration form.
+4. Submit. The server validates everything and checks the seat count safely.
+5. A **confirmation page** (`/event/<slug>/confirmation`) shows the unique registration ID (`EVT-XXXXXXXX`) and a **QR code ticket** that can be downloaded or printed.
+6. A confirmation email is sent when SMTP is configured (see Known Limitations).
+
+Registration closes automatically when seats run out, when the registration end date passes, or when the organizer closes it.
+
+### C. Admin flow
+
+1. Log in with the admin account and open `/admin`.
+2. View platform totals (organizations, events, registrations).
+3. Search organizations and **activate/deactivate** them. A deactivated organization is logged out immediately and its public events disappear.
+4. View all events and **take down** (with a reason) or restore an event.
+
+### Page map
+
+| Page | Route | Access |
+| :--- | :--- | :--- |
+| Home | `/` | Public |
+| Sign up / Log in | `/register`, `/login` | Public |
+| Public event page | `/event/:slug` | Public |
+| Registration confirmation | `/event/:slug/confirmation` | Public (needs the registration code) |
+| Dashboard, My events | `/dashboard`, `/events` | Organization |
+| Create / edit event | `/events/new`, `/events/:id/edit` | Organization (own events only) |
+| Event workspace | `/events/:id` | Organization (own events only) |
+| Landing page preview | `/events/:id/preview` | Organization (own events only) |
+| Admin panel | `/admin` | Admin |
+
+---
+
+## 3. Features
+
+### Completed — Core modules 1–9
+1. Organization registration, login/logout, JWT authentication, and **server-side** ownership checks (other organizations' resources return `404`).
+2. Organization dashboard with stats, upcoming/past events, recent registrations and a quick-create action.
+3. Event creation and editing with banner and logo uploads.
+4. **Landing page builder** — two templates, custom headline/tagline/highlights, accent color, font allow-list, seven section types, image uploads, reorder, show/hide, and a preview that uses the same renderer as the public page.
+5. **Dynamic registration form builder** — nine field types, required/optional, custom options, reorder, quick-add presets, and client + server validation (required, email and phone format).
+6. Ticket categories with per-category quantity, an event-wide limit, a registration window, remaining seats on the public page, and automatic closing.
+7. Publishing with a unique readable URL; publish, unpublish and close registrations.
+8. Participant registration — every answer saved, unique registration ID, chosen ticket stored, confirmation page, confirmation email.
+9. Event management dashboard — per-event stats, participant search and filters, detail view, CSV export, and event actions (edit, close, publish/unpublish, cancel, delete).
+
+### Completed — Bonus
+- **Admin panel** (view all organizations and events, platform totals, activate/deactivate organizations, take down events).
+- **QR code ticket** with PNG download and a print-friendly view.
+- **Registrations-over-time chart**.
+- **Two landing page templates** (Classic and Modern).
+- **Unit tests** (`PublicRegistrationServiceTest`, `EventServiceOwnershipTest`).
+
+### Skipped
+- Drag-and-drop reordering (up/down buttons are used instead).
+- File-upload field type on participant forms.
+- Custom min/max length and number-range rules on form fields.
+
+---
+
+## 4. Security Highlights
+
+- Passwords are hashed with **BCrypt**; no plain-text passwords are stored.
+- JWT secret and admin password come **only from environment variables**. The app refuses to start if `JWT_SECRET` (min 32 characters) or `ADMIN_PASSWORD` is missing, so there are no insecure defaults.
+- **Access control is enforced on the server**: each organization can only read or change its own events and registrations; admin routes require the `ADMIN` role.
+- Deactivating an organization takes effect immediately, because the database is checked on every request.
+- Input is validated on both client and server; landing page content and URLs are sanitized.
+- CSV export protects against spreadsheet formula injection.
+- Image uploads are limited to an allow-list of types.
+- Secrets live in `.env` files, which are git-ignored. Only `.env.example` files are committed.
+
+---
+
+## 5. Database Schema (ER Diagram)
 
 ```mermaid
 erDiagram
@@ -108,138 +226,128 @@ erDiagram
     }
 ```
 
-### Schema Design Notes
-- **`event_sections.content` as JSON (`TEXT`)**: Each of the 7 section types (`ABOUT`, `SCHEDULE`, `SPEAKERS`, `SPONSORS`, `VENUE`, `FAQ`, `CONTACT`) has a distinct structure. Storing validated JSON avoids 7 separate sparse tables while keeping ordering (`position`) and visibility (`visible`) relational. All content is validated and sanitized server-side.
-- **`registration_answers` table**: Stores dynamic form responses relationally with a `field_label` snapshot at submission time and `ON DELETE SET NULL` on `form_field_id`, so historical participant answers remain readable even if the organizer later edits or deletes a form field.
-- **Unique constraints & concurrency**: `registrations` enforces `UNIQUE(event_id, email)` and `UNIQUE(registration_code)`. Registration uses `@Transactional(isolation = Isolation.READ_COMMITTED)` with pessimistic write locks (`SELECT ... FOR UPDATE`) on both `events` and `ticket_categories` so concurrent visitors cannot oversell the last seat.
+### Schema design notes
+- **`event_sections.content` stores validated JSON.** The seven section types each have a different shape. One table with JSON content avoids seven sparse tables, while ordering (`position`) and visibility (`visible`) stay relational.
+- **`registration_answers` keeps a `field_label` snapshot** and uses `ON DELETE SET NULL` on `form_field_id`, so old participant answers stay readable even if the organizer later edits or deletes a form field.
+- **Concurrency:** `registrations` has `UNIQUE(event_id, email)` and `UNIQUE(registration_code)`. Registration runs in a transaction that locks the event row and the ticket category row with `SELECT ... FOR UPDATE`, so two visitors cannot take the last seat at the same time.
 
 ---
 
-## 3. Local Setup
+## 6. Local Setup
 
-### Prerequisites
-- **Java 25** (JDK)
-- **MySQL 8.0+**
-- **Node.js 20+** and **npm**
+**Prerequisites:** Java 25 (JDK), MySQL 8+, Node.js 20+ and npm.
 
-### Steps
-1. **Create the database** (or let Hibernate create it automatically via `createDatabaseIfNotExist=true`):
+1. **Create the database** (or let the app create it automatically):
    ```sql
    CREATE DATABASE IF NOT EXISTS event_management;
    ```
-
-2. **Configure environment files**:
-   - Copy `backend/.env.example` to `backend/.env` and fill in your MySQL password and a 32+ character `JWT_SECRET`.
-   - Copy `frontend/.env.example` to `frontend/.env` (defaults to `VITE_API_URL=http://localhost:8080`).
-
+2. **Configure environment files**
+   - Copy `backend/.env.example` to `backend/.env`. Fill in your MySQL password, a `JWT_SECRET` of at least 32 characters, and an `ADMIN_PASSWORD`.
+   - Copy `frontend/.env.example` to `frontend/.env` (default `VITE_API_URL=http://localhost:8080`).
 3. **Start the backend** (Windows PowerShell):
    ```powershell
    cd backend
    .\mvnw.cmd spring-boot:run
    ```
-   Backend starts on `http://localhost:8080`. On first startup, `AdminSeeder` creates the platform admin account if none exists.
-
-4. **Start the frontend**:
+   It runs on `http://localhost:8080`. On first start, the admin account is created from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+4. **Start the frontend**
    ```powershell
    cd frontend
    npm install
    npm run dev
    ```
-   Frontend starts on `http://localhost:5173`.
+   It runs on `http://localhost:5173`.
+5. **Run the unit tests** (optional): `cd backend` then `.\mvnw.cmd test`.
 
 ---
 
-## 4. Environment Variables
+## 7. Environment Variables
 
 ### Backend (`backend/.env`)
-| Variable | Description | Default (local dev) |
+| Variable | Description | Required? |
 | :--- | :--- | :--- |
-| `DB_URL` | MySQL JDBC URL | `jdbc:mysql://localhost:3306/event_management?createDatabaseIfNotExist=true` |
-| `DB_USERNAME` | MySQL username | `root` |
-| `DB_PASSWORD` | MySQL password | `changeme` |
-| `JWT_SECRET` | HMAC-SHA signing key (min 32 chars, **required**) | _(none — fails fast if missing)_ |
-| `JWT_EXPIRATION_MS` | Token lifetime in ms | `86400000` (24h) |
-| `ADMIN_EMAIL` | Seeded admin email | `admin@eventplatform.com` |
-| `ADMIN_PASSWORD` | Seeded admin password (**required** on first seed) | _(none — fails fast if missing)_ |
-| `CORS_ALLOWED_ORIGIN` | Frontend origin | `http://localhost:5173` |
-| `UPLOAD_DIR` | Local upload folder | `uploads` |
-| `APP_TIMEZONE` | Application timezone for registration windows | `Asia/Kolkata` |
-| `MAIL_HOST` | SMTP host (optional; blank disables email) | _(empty)_ |
-| `MAIL_PORT` | SMTP port | `587` |
-| `MAIL_USERNAME` | SMTP username | _(empty)_ |
-| `MAIL_PASSWORD` | SMTP password | _(empty)_ |
-| `MAIL_FROM` | Sender address | `noreply@eventplatform.com` |
+| `DB_URL` | JDBC URL of the database | Yes in production |
+| `DB_USERNAME` / `DB_PASSWORD` | Database credentials | Yes |
+| `JWT_SECRET` | Token signing key, **min 32 characters** | **Yes** (app won't start without it) |
+| `ADMIN_EMAIL` | Email of the seeded admin | Optional (default `admin@eventplatform.com`) |
+| `ADMIN_PASSWORD` | Password of the seeded admin | **Yes** |
+| `CORS_ALLOWED_ORIGIN` | Exact frontend URL, no trailing slash | Yes in production |
+| `JWT_EXPIRATION_MS` | Token lifetime in ms | Optional (24 h) |
+| `UPLOAD_DIR` | Folder for uploaded images | Optional (`uploads`) |
+| `APP_TIMEZONE` | Timezone for registration windows | Optional (`Asia/Kolkata`) |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | SMTP settings; leave `MAIL_HOST` blank to disable email | Optional |
 
 ### Frontend (`frontend/.env`)
-| Variable | Description | Default |
+| Variable | Description |
+| :--- | :--- |
+| `VITE_API_URL` | Backend base URL, no trailing slash |
+
+---
+
+## 8. Deployment
+
+| Part | Platform | Setup |
 | :--- | :--- | :--- |
-| `VITE_API_URL` | Backend base URL | `http://localhost:8080` |
+| **Database** | TiDB Cloud Starter (free, MySQL-compatible, region Singapore) | Create the instance, run `CREATE DATABASE event_management;`. Use `jdbc:mysql://<host>:4000/event_management?sslMode=VERIFY_IDENTITY` as `DB_URL`. |
+| **Backend** | Render (free web service, Docker) | Root directory `backend`, runtime Docker, set the environment variables above. |
+| **Frontend** | Vercel | Root directory `frontend`, set `VITE_API_URL` to the Render URL. `frontend/vercel.json` rewrites deep links such as `/event/<slug>` to `index.html`. |
+
+After the frontend is deployed, set `CORS_ALLOWED_ORIGIN` on the backend to the exact Vercel URL.
+
+### TiDB compatibility note
+TiDB does not support the `FOR UPDATE OF <alias>` syntax that Hibernate generates for MySQL 8 pessimistic locks. The two seat-locking queries (`EventRepository.findByIdForUpdate` and `TicketCategoryRepository.findByIdAndEventIdForUpdate`) are therefore written as native `SELECT ... FOR UPDATE` queries. They lock the same rows and work on MySQL and TiDB.
 
 ---
 
-## 5. Test Credentials
+## 9. API Overview
 
-- **Platform Admin** (seeded automatically on first start):
-  - Email: `admin@eventplatform.com`
-  - Password: `Admin@12345`
-- **Organization Account**:
-  - Register a new organization at `/register` (e.g. `org@example.com` / `Password@123` with name, phone, and optional logo).
+- **Public** (`/api/public/**`, `/api/auth/**`): register/login organization, fetch a published event by slug, submit a registration, fetch a registration confirmation by code.
+- **Organization** (`/api/dashboard`, `/api/events/**`, role `ORG`): event CRUD, media uploads, tickets and limits, form fields, landing page settings and sections, preview, publish/unpublish/close/cancel, participants search, detail and CSV export.
+- **Admin** (`/api/admin/**`, role `ADMIN`): platform stats, list/activate/deactivate organizations, list/take down/restore events.
 
 ---
 
-## 6. Features Completed, Skipped & Known Limitations
+## 10. Assumptions
 
-### Completed
-- **Core Modules 1–9**:
-  1. Organization sign-up (with logo upload), login, logout, JWT authentication, and server-side ownership isolation (`404` for other organizations' resources).
-  2. Organization dashboard (stats, upcoming/past events, recent registrations, quick create).
-  3. 4-step event creation/editing wizard with banner and logo uploads.
-  4. Landing page builder: custom headline, tagline, highlights, 2 templates (`CLASSIC`, `MODERN`), accent color picker, 5-font allow-list, 7 section types (`ABOUT`, `SCHEDULE`, `SPEAKERS`, `SPONSORS`, `VENUE`, `FAQ`, `CONTACT`), section image uploads, reorder, show/hide, and live preview (`/events/:id/preview`) sharing the exact same renderer as the public page.
-  5. Dynamic registration form builder: 9 field types (`TEXT`, `TEXTAREA`, `EMAIL`, `PHONE`, `NUMBER`, `DROPDOWN`, `RADIO`, `CHECKBOX`, `DATE`), required/optional toggle, options editor, reorder, quick-add presets, and live form preview.
-  6. Ticket categories & capacity: multiple free ticket categories, per-category and event-wide limits, registration start/end window.
-  7. Publishing & public link (`/event/:slug`): publish (requires ≥ 1 ticket), unpublish (`404` publicly), close/reopen registrations, cancel event, delete event.
-  8. Public participant registration: client + server validation, pessimistic seat locking, unique `EVT-XXXXXXXX` registration code, confirmation page (`/event/:slug/confirmation`), and non-blocking confirmation email (`@Async` + `AFTER_COMMIT`).
-  9. Event management dashboard: per-event stats, paginated participants list, search (name/email/phone), ticket & date filters, participant detail modal, and UTF-8 BOM CSV export with formula-injection protection.
-- **Bonus Items Completed**:
-  - Platform Admin Panel (`/admin`): platform stats, organization search & activate/deactivate (immediately invalidates tokens), event moderation (take down with reason / restore).
-  - QR Code on confirmation page with PNG download and print-friendly ticket view.
-  - Registrations-over-time SVG bar chart in the Participants tab.
-  - Unit tests (`PublicRegistrationServiceTest`, `EventServiceOwnershipTest`).
-
-### Features Skipped
-- Drag-and-drop reordering (up/down buttons implemented instead).
-- File-upload custom field type on participant registration forms.
-- Custom min/max length or numeric range rules on form fields.
-
-### Known Limitations
-- **Local file storage**: Uploaded logos, banners, and section images are stored on local disk (`backend/uploads/`), which is ephemeral on free container hosts unless backed by a persistent volume or object storage (S3/Cloudinary).
-- **JWT in `localStorage` & client-side logout**: Logout removes the token on the client; there is no server-side token revocation list until token expiry (admin deactivation still blocks tokens immediately via DB lookup).
-- **No rate limiting**: Public registration and login endpoints do not have rate limiting enabled.
+- **Timezone:** registration open/close times are evaluated in one configurable timezone (`APP_TIMEZONE`, default `Asia/Kolkata`).
+- **Core participant fields:** Full Name and Email are always collected and cannot be removed from the form. Phone is an optional preset field.
+- **One registration per email per event:** the same email cannot register twice for the same event.
+- **Publishing rule:** an event needs at least one ticket category before it can be published.
+- **Past events:** registration is not blocked automatically after the event date. Organizers set a registration end date or close registrations.
+- **Phone numbers:** entered as digits only (no spaces or dashes).
 
 ---
 
-## 7. Assumptions Made
-- **Timezone**: Registration open/close windows (`LocalDateTime`) and dashboard upcoming/past splits are evaluated against `APP_TIMEZONE` (`Asia/Kolkata` by default) via an injected `Clock` bean (`TZ=Asia/Kolkata` is also set in `backend/Dockerfile`).
-- **One registration per email per event**: Enforced case-insensitively (`UNIQUE(event_id, email)`).
-- **Past events**: New events cannot be created with a past date. If no `registrationEnd` is set, registration automatically closes once the event's `eventDate` + `endTime` passes.
-- **Core participant fields**: Full Name and Email are always collected and cannot be removed from the registration form; Phone is an optional preset field in the form builder.
-- **Publishing rule**: An event must have at least one ticket category before it can be published.
+## 11. Known Limitations & Issues
+
+- **Free-tier cold start:** the Render backend sleeps when idle, so the first request can take 2–3 minutes.
+- **Uploaded images are not persistent on the live site:** images are stored on the server's local disk, which is cleared on every restart or redeploy of the free Render instance. A production setup would use Cloudinary or S3.
+- **Confirmation emails on the live site:** SMTP is not configured in the demo deployment, so emails are skipped there. The feature works when `MAIL_*` variables are set (tested logic is in place; email sending is non-blocking and never blocks registration).
+- **JWT is stored in `localStorage`** for simplicity. A stricter production setup would use `HttpOnly` cookies. Logout is handled on the client (tokens are not revoked server-side).
+- **No rate limiting** on login and public registration endpoints.
+- **ESLint** reports a few `react-hooks` style errors; the production build passes.
 
 ---
 
-## 8. API Overview
+## 12. Project Structure
 
-- **Public (`/api/public/**`, `/api/auth/**`)**: Register/login organization, fetch published event by slug, submit registration, fetch registration confirmation by code.
-- **Organization (`/api/dashboard`, `/api/events/**`, `ROLE_ORG`)**: Event CRUD, media uploads, ticketing & limits, form fields, landing page settings & sections, preview, publish/unpublish/close/cancel, participants search/detail/CSV export.
-- **Admin (`/api/admin/**`, `ROLE_ADMIN`)**: Platform stats, list/activate/deactivate organizations, list/takedown/restore events.
-
----
-
-## 9. Deployment Notes
-
-- **Frontend (Vercel / Netlify)**: Set `VITE_API_URL` to your deployed backend URL **before building** (Vite bakes `VITE_*` variables into the bundle at build time). `frontend/vercel.json` is included so deep links like `/event/techfest-2027` rewrite to `/index.html`.
-- **Backend (Render / Railway)**: `backend/Dockerfile` is included (with `ENV TZ=Asia/Kolkata`).
-  - Set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (32+ chars), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ALLOWED_ORIGIN`, and optional `MAIL_*`.
-  - **`CORS_ALLOWED_ORIGIN`** must match your frontend URL **exactly** with **no trailing slash** (e.g. `https://your-app.vercel.app`).
-  - **Hosted MySQL SSL**: Most managed MySQL providers require SSL parameters in `DB_URL` (e.g. `?useSSL=true&requireSSL=true`).
-  - **Persistent uploads**: Mount a persistent volume at `UPLOAD_DIR` (or switch `FileStorageService` to Cloudinary/S3) before deploying so uploaded banners and logos survive redeploys.
+```
+event-management-platform/
+├── backend/                 Spring Boot API
+│   ├── src/main/java/com/addon/event_management/
+│   │   ├── config/          Security, CORS, admin seeder, clock
+│   │   ├── controller/      REST controllers
+│   │   ├── dto/             Request/response objects with validation
+│   │   ├── entity/          JPA entities
+│   │   ├── repository/      Spring Data repositories
+│   │   ├── security/        JWT service and filter
+│   │   └── service/         Business logic
+│   ├── Dockerfile
+│   └── .env.example
+└── frontend/                React + Vite app
+    ├── src/pages/           Route-level pages
+    ├── src/components/      Shared and workspace components
+    ├── src/components/ui/   Reusable UI building blocks
+    ├── vercel.json
+    └── .env.example
+```
